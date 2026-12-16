@@ -31,14 +31,34 @@ export function estimateTokens(text: string): number {
 export const NO_NOTES = "Baton recall: no notes from earlier agents on this yet.";
 
 /** The block put in front of an agent. Same text for the Claude hook and for `baton exec`. */
-export function formatInjection(items: MemoryItem[]): string {
-  if (items.length === 0) return NO_NOTES;
-  const lines = items.map((item, index) => `${index + 1}. ${formatItemLine(item)}`);
+export function formatInjection(items: MemoryItem[], datapackId?: string): string {
+  const leave = datapackId ? [writeReminder(datapackId)] : [];
+  if (items.length === 0) return [NO_NOTES, ...leave].join("\n");
+  const isReview = (item: MemoryItem) => item.kind === "review" || item.agent === "reviewer";
+  const rules = items.filter(isReview);
+  const notes = items.filter((item) => !isReview(item));
+  const out: string[] = ["Baton recall: team knowledge for this repo that is not written down in the code (most relevant first)."];
+  if (rules.length > 0) {
+    out.push(
+      "Team rules from earlier code reviews. They are binding: apply every rule that touches the code you write, even when the task does not repeat it.",
+      ...rules.map((item, index) => `R${index + 1}. ${formatItemLine(item)}`),
+    );
+  }
+  if (notes.length > 0) {
+    out.push(
+      "Notes from earlier agents (check them against the code before relying on them):",
+      ...notes.map((item, index) => `${index + 1}. ${formatItemLine(item)}`),
+    );
+  }
+  return [...out, ...leave].join("\n");
+}
+
+/** Hooks and wrappers carry the "leave a note" half too, so it works even where CLAUDE.md or AGENTS.md is not read. */
+export function writeReminder(datapackId: string): string {
   return [
-    "Baton recall: notes from earlier agents and code reviewers on this repo (most relevant first).",
-    "They are team knowledge that is not written down in the code. Check them against the code before relying on them.",
-    ...lines,
-  ].join("\n");
+    "When you finish, leave a short note for the next agent: call the Meko tool conversation_create, then memory_add",
+    `with datapack_id "${datapackId}" and one sentence per non-obvious lesson (how to build or test, conventions, traps).`,
+  ].join(" ");
 }
 
 export async function recallBrief(api: MekoApi, args: RecallArgs): Promise<RecallOutcome> {
@@ -51,7 +71,7 @@ export async function recallBrief(api: MekoApi, args: RecallArgs): Promise<Recal
   });
   const items = toMemoryItems(raw);
   const meta = extractSearchMeta(raw);
-  const injection = formatInjection(items);
+  const injection = formatInjection(items, args.datapackId);
   return {
     items,
     memories: items.length,

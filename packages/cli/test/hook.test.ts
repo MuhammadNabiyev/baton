@@ -20,7 +20,7 @@ describe("baton hook claude", () => {
     expect(out).toHaveLength(1);
     const parsed = JSON.parse(out[0] ?? "{}") as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
     expect(parsed.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit");
-    expect(parsed.hookSpecificOutput.additionalContext).toContain("Baton recall: notes from earlier agents");
+    expect(parsed.hookSpecificOutput.additionalContext).toContain("Baton recall: team knowledge");
     expect(parsed.hookSpecificOutput.additionalContext).toContain("1. Run tests with node scripts/test.mjs");
     expect(fake.named("context_search")[0]?.args).toMatchObject({ query: "add language to books", datapack_id: DATAPACK_ID, agent_id: "claude" });
   });

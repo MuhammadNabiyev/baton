@@ -30,7 +30,7 @@ describe("baton exec", () => {
     expect(spec.command).toBe("codex");
     expect(spec.args.slice(0, 4)).toEqual(["exec", "--json", "-m", "gpt-x"]);
     const prompt = spec.args.at(-1) ?? "";
-    expect(prompt.startsWith("Baton recall: notes from earlier agents")).toBe(true);
+    expect(prompt.startsWith("Baton recall: team knowledge")).toBe(true);
     expect(prompt).toContain("1. Run tests with node scripts/test.mjs");
     expect(prompt.endsWith("Task:\nadd a shelf function")).toBe(true);
     expect(spec.stdin).toBeUndefined();

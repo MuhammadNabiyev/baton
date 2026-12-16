@@ -118,7 +118,8 @@ export function buildClaudeCommand(options: BuildOptions): AgentCommand {
     args,
     stdin: undefined,
     cwd: options.workDir,
-    env: childEnv(options.env, options.condition, options.extraEnv),
+    // Keep the owner's user-level CLAUDE.md out of both conditions; the meko condition gets its instructions from the hook.
+    env: childEnv(options.env, options.condition, { CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", ...options.extraEnv }),
     files: { [mcpPath]: options.condition === "meko" ? mcpConfigForClaude() : JSON.stringify({ mcpServers: {} }) },
   };
 }
