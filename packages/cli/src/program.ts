@@ -114,7 +114,8 @@ export function buildProgram(deps: CliDeps): BuiltProgram {
     .option("--task <text>", "search with this text instead of the prompt")
     .option("--datapack <id>", "datapack id (default: BATON_DATAPACK or .baton.json)")
     .option("--agent <name>", "agent id used for the search (default: the command name)")
-    .action(async (command: string[], options: { task?: string; datapack?: string; agent?: string }) => {
+    .option("--show", "print the recall block before the agent starts")
+    .action(async (command: string[], options: { task?: string; datapack?: string; agent?: string; show?: boolean }) => {
       exitCode = await runExec(ctx(), command, options, { readStdin: deps.readStdin ?? readAllStdin, runChild: deps.runChild ?? runChild });
     });
 

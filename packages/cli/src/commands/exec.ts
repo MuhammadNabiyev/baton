@@ -9,6 +9,8 @@ export interface ExecOptions {
   task?: string;
   datapack?: string;
   agent?: string;
+  /** Print the recall block to stderr before the agent starts, so the person can see what the agent was given. */
+  show?: boolean;
 }
 
 export interface ExecDeps {
@@ -40,6 +42,7 @@ export async function runExec(ctx: Ctx, argv: string[], options: ExecOptions, de
     const outcome = await recallBrief(ctx.api(), { query: options.task ?? task, datapackId, agentId: agent });
     prompt = buildPrompt(task, outcome);
     ctx.err(`baton: recalled ${outcome.memories} ${outcome.memories === 1 ? "memory" : "memories"} (about ${outcome.tokens} tokens)`);
+    if (options.show) ctx.err(outcome.injection);
   } catch (error) {
     ctx.err(`baton: recall skipped (${redact(error instanceof Error ? error.message : String(error), ctx.env[KEY_ENV])}); running the agent as is`);
   }
