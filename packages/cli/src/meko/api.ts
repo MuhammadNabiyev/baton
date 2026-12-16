@@ -54,6 +54,17 @@ export class MekoApi {
     return id;
   }
 
+  /** Datapacks visible to this key whose name matches exactly (Meko names are unique per account). */
+  async findDatapackByName(name: string, agentId = "baton"): Promise<string | undefined> {
+    const conversationId = await this.conversation(agentId, `baton init: ${name}`);
+    const result = await this.client.callTool("datapack_list", { conversation_id: conversationId, query: name, limit: 50 });
+    const items = Array.isArray(result) ? result : ((result as { items?: unknown[] })?.items ?? []);
+    for (const item of items as Array<Record<string, unknown>>) {
+      if (item.datapack_name === name && typeof item.datapack_id === "string") return item.datapack_id;
+    }
+    return undefined;
+  }
+
   async contextSearch(args: SearchArgs): Promise<unknown> {
     const conversationId = await this.conversation(args.agentId, `baton recall: ${args.query}`);
     return this.client.callTool("context_search", {

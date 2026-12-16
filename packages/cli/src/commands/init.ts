@@ -27,9 +27,15 @@ export async function runInit(ctx: Ctx, options: InitOptions): Promise<void> {
     ctx.out(`Using the datapack from ${CONFIG_FILE}: ${datapackId}`);
   } else {
     name = options.name?.trim() || basename(ctx.cwd) || "baton";
-    datapackId = await ctx.api().createDatapack(name);
+    const found = await ctx.api().findDatapackByName(name);
+    if (found) {
+      datapackId = found;
+      ctx.out(`Joined the existing datapack "${name}": ${datapackId}`);
+    } else {
+      datapackId = await ctx.api().createDatapack(name);
+      ctx.out(`Created datapack "${name}": ${datapackId}`);
+    }
     writeConfig(ctx.cwd, { datapackId, name });
-    ctx.out(`Created datapack "${name}": ${datapackId}`);
   }
 
   const hookCommand = options.hookCommand ?? DEFAULT_HOOK_COMMAND;

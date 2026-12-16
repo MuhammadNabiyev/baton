@@ -23,6 +23,7 @@ export class FakeMeko implements MekoClient {
   handlers: Record<string, Handler> = {
     conversation_create: (args) => ({ id: CONVERSATION_ID, agent_id: args.agent_id, title: args.title }),
     datapack_create: (args) => ({ datapack_id: DATAPACK_ID, agent_id: "meko_agent", name: args.name }),
+    datapack_list: () => [],
     context_search: () => ({
       results: {
         knowledge_base: [],

@@ -259,3 +259,13 @@ describe("files", () => {
     expect(existsSync(join(dir, ".baton.json"))).toBe(true);
   });
 });
+
+describe("init joins an existing datapack", () => {
+  it("reuses a datapack with the same name instead of failing on Meko's name conflict", async () => {
+    const t = makeCtx();
+    t.fake.handlers.datapack_list = () => [{ datapack_id: "dp-existing", datapack_name: "shelfwise" }];
+    await runInit(t.ctx, { name: "shelfwise" });
+    expect(t.fake.named("datapack_create")).toHaveLength(0);
+    expect(t.out.join("\n")).toContain('Joined the existing datapack "shelfwise": dp-existing');
+  });
+});
