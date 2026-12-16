@@ -1,0 +1,4 @@
+{
+  "T2.sort-order": "The overdue list is ordered by due day, oldest first. Loans due on the same day are ordered by book title, A to Z.",
+  "T2.days-overdue": "Each overdue loan also carries daysOverdue: the whole calendar days between its due day and the day of the date passed in. Compare the formatDay days, not the raw timestamps (a loan due at 23:59 is already 2 days overdue two mornings later), and keep the date math in lib/time."
+}

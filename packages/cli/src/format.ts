@@ -7,10 +7,17 @@ export function truncate(text: string, max: number): string {
 
 function describe(item: MemoryItem): string {
   const bits: string[] = [];
-  if (item.kind) bits.push(item.kind);
+  // `baton note` already writes "[kind] text Why: ... Files: ..." into the memory text, so only add what is missing.
+  if (item.kind && !item.text.startsWith(`[${item.kind}]`)) bits.push(item.kind);
   if (item.agent) bits.push(`by ${item.agent}`);
-  if (item.files.length > 0) bits.push(`files: ${item.files.join(", ")}`);
+  if (item.files.length > 0 && !item.text.includes("Files:")) bits.push(`files: ${item.files.join(", ")}`);
   return bits.length > 0 ? ` (${bits.join("; ")})` : "";
+}
+
+/** One memory as a line of text: the note, its reason when separate, then who wrote it and which files. */
+export function formatItemLine(item: MemoryItem): string {
+  const why = item.why && !item.text.includes(item.why) ? ` Why: ${truncate(item.why, 200)}` : "";
+  return `${truncate(item.text, 500)}${why}${describe(item)}`;
 }
 
 /** Compact brief for an agent to read before it starts: one numbered line per memory. */
@@ -19,10 +26,7 @@ export function formatBrief(query: string, items: MemoryItem[], plainText?: stri
     if (plainText) return `Baton recall for "${truncate(query, 80)}":\n${truncate(plainText, 3000)}`;
     return `Baton recall for "${truncate(query, 80)}": nothing found yet.`;
   }
-  const lines = items.map((item, index) => {
-    const why = item.why && !item.text.includes(item.why) ? ` Why: ${truncate(item.why, 200)}` : "";
-    return `${index + 1}. ${truncate(item.text, 500)}${why}${describe(item)}`;
-  });
+  const lines = items.map((item, index) => `${index + 1}. ${formatItemLine(item)}`);
   const quality = meta.matchQuality ? ` (match: ${meta.matchQuality})` : "";
   return [`Baton recall for "${truncate(query, 80)}": ${items.length} ${items.length === 1 ? "memory" : "memories"}${quality}`, ...lines].join("\n");
 }

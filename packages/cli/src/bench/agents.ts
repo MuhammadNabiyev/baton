@@ -27,10 +27,12 @@ export interface BuildOptions {
   model?: string;
   claudeFormat?: ClaudeFormat;
   extraArgs?: string[];
+  /** Extra environment for the agent process (Claude's hook reads BATON_HOOK_LOG from here). */
+  extraEnv?: Record<string, string>;
 }
 
-function childEnv(base: NodeJS.ProcessEnv, condition: Condition): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...base };
+function childEnv(base: NodeJS.ProcessEnv, condition: Condition, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...base, ...extra };
   if (condition === "baseline") {
     for (const key of Object.keys(env)) {
       if (key.toUpperCase() === KEY_ENV) delete env[key];
@@ -83,7 +85,7 @@ export function buildCodexCommand(options: BuildOptions): AgentCommand {
     args,
     stdin: options.prompt,
     cwd: options.workDir,
-    env: childEnv(options.env, options.condition),
+    env: childEnv(options.env, options.condition, options.extraEnv),
     files: {},
   };
 }
@@ -116,7 +118,7 @@ export function buildClaudeCommand(options: BuildOptions): AgentCommand {
     args,
     stdin: undefined,
     cwd: options.workDir,
-    env: childEnv(options.env, options.condition),
+    env: childEnv(options.env, options.condition, options.extraEnv),
     files: { [mcpPath]: options.condition === "meko" ? mcpConfigForClaude() : JSON.stringify({ mcpServers: {} }) },
   };
 }

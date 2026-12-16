@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { addBook, getBook, listBooks } from "../src/books";
-import { NotFoundError } from "../src/lib/errors";
+import { NotFoundError, ValidationError } from "../src/lib/errors";
 import { resetCatalog } from "../src/store";
 
 describe("books", () => {
@@ -34,6 +34,10 @@ describe("books", () => {
     expect(book.id).toMatch(/^bk_[0-9a-f]{10}$/);
     expect(getBook(book.id).title).toBe("Kindred");
     expect(listBooks().some((entry) => entry.id === book.id)).toBe(true);
+  });
+
+  it("rejects a book without a title", () => {
+    expect(() => addBook({ title: "  ", author: "Nobody", year: 2000, shelfId: "shf_5000000001" })).toThrow(ValidationError);
   });
 
   it("rejects a book for a missing shelf", () => {

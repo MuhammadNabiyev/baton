@@ -12,6 +12,8 @@ export interface ParsedUsage {
   turns: number | null;
   /** Shell commands the agent ran. null when the output format does not list tool calls. */
   shellCommands: number | null;
+  /** The shell commands themselves, shortened. Same length as shellCommands when both are known. */
+  commands: string[];
   mekoCalls: number | null;
   mekoByTool: Record<string, number>;
   finalMessage: string | undefined;
@@ -40,8 +42,21 @@ export interface RunResult {
   costUsd: number | null;
   turns: number | null;
   shellCommands: number | null;
+  commands: string[];
   mekoCalls: number | null;
   mekoByTool: Record<string, number>;
+  /** Memories Meko returned for the recall that ran before the task (hook for Claude, prepended brief for Codex). */
+  recallMemories: number | null;
+  /** Rough size of that brief: characters divided by four. */
+  recallTokens: number | null;
+  recallMs: number | null;
+  matchQuality: string | null;
+  /** Meko's own estimate (token_savings.tokens_saved) for the recall. */
+  recallTokensSaved: number | null;
+  recallError: string | null;
+  /** Hidden check ids that failed, and how many reviewer comments they produced. */
+  failedChecks: string[];
+  reviewComments: number;
   wallMs: number;
   agentExit: number | null;
   timedOut: boolean;

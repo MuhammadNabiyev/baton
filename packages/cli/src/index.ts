@@ -13,4 +13,8 @@ const code = await runCli(process.argv.slice(2), {
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 });
-process.exitCode = code;
+
+// Leave as soon as the output is flushed. A hook must not linger on an open connection.
+await new Promise<void>((resolve) => process.stdout.write("", () => resolve()));
+await new Promise<void>((resolve) => process.stderr.write("", () => resolve()));
+process.exit(code);

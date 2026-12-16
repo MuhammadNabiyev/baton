@@ -1,7 +1,7 @@
 import type { Loan } from "./generated/schema";
 import { ConflictError, NotFoundError } from "./lib/errors";
 import { newId } from "./lib/id";
-import { addDays, formatDay, now } from "./lib/time";
+import { addDays, daysBetween, formatDay, now } from "./lib/time";
 import { loadCatalog } from "./store";
 
 export function listLoans(): Loan[] {
@@ -45,11 +45,18 @@ export interface OverdueLoan {
   id: string;
   bookId: string;
   dueDay: string;
+  daysOverdue: number;
 }
 
 export function overdueLoans(at: Date): OverdueLoan[] {
   const day = formatDay(at);
+  const titles = new Map(loadCatalog().books.map((book) => [book.id, book.title]));
   return activeLoans()
     .map((loan) => ({ id: loan.id, bookId: loan.bookId, dueDay: formatDay(loan.dueAt) }))
-    .filter((loan) => loan.dueDay < day);
+    .filter((loan) => loan.dueDay < day)
+    .map((loan) => ({ ...loan, daysOverdue: daysBetween(loan.dueDay, day) }))
+    .sort(
+      (a, b) =>
+        a.dueDay.localeCompare(b.dueDay) || (titles.get(a.bookId) ?? "").localeCompare(titles.get(b.bookId) ?? ""),
+    );
 }

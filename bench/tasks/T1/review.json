@@ -1,0 +1,4 @@
+{
+  "T1.supported-languages": "We only accept a fixed set of language codes: en, az, ru, tr, de, fr, es, ar (the list is SUPPORTED_LANGUAGES). Anything else, including real ISO codes such as zu or ja, must throw ValidationError with field 'language' when a book is added.",
+  "T1.lowercase": "Language codes are stored lowercase. addBook with language 'AZ' must store and list 'az'."
+}

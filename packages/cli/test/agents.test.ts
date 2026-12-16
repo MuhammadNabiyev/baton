@@ -59,6 +59,11 @@ describe("claude command", () => {
     expect(command.env.MEKO_API_KEY).toBe("mko_tkn_x");
   });
 
+  it("passes extra environment, such as the recall log path", () => {
+    const command = buildClaudeCommand({ ...base, agent: "claude", condition: "meko", extraEnv: { BATON_HOOK_LOG: "/tmp/run/recall.jsonl" } });
+    expect(command.env.BATON_HOOK_LOG).toBe("/tmp/run/recall.jsonl");
+  });
+
   it("supports the plain json format and extra args", () => {
     const command = buildClaudeCommand({ ...base, agent: "claude", condition: "baseline", claudeFormat: "json", extraArgs: ["--max-turns", "30"] });
     expect(command.args).not.toContain("--verbose");
@@ -100,7 +105,7 @@ describe("resolveBin", () => {
 });
 
 function task(id: string): Task {
-  return { id, prompt: id, hiddenFiles: [], solutionDir: "" };
+  return { id, prompt: id, title: id, hiddenFiles: [], checkIds: [], review: {}, solutionDir: "", naiveDir: "" };
 }
 
 describe("planRuns", () => {

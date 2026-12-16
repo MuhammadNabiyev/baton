@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
@@ -73,6 +73,9 @@ export interface Grade {
   suitePass: boolean;
   policyPass: boolean;
   pass: boolean;
+  /** Hidden check id to whether it passed. A hidden file that fails to load fails every check. */
+  checks: Record<string, boolean>;
+  failedChecks: string[];
   /** Tail of the failing output, empty when everything passed. */
   failure: string;
 }
@@ -82,9 +85,30 @@ interface NodeRun {
   output: string;
 }
 
-export function runNode(args: string[], cwd: string, timeoutMs = 180_000): NodeRun {
-  const result = spawnSync(process.execPath, args, { cwd, encoding: "utf8", timeout: timeoutMs, windowsHide: true });
-  return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+/** Run node with args to completion. Async on purpose: a blocking spawn starves the caller's event loop for the whole run. */
+export function runNode(args: string[], cwd: string, timeoutMs = 180_000): Promise<NodeRun> {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let output = "";
+    let settled = false;
+    const finish = (status: number | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ status, output });
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(null);
+    }, timeoutMs);
+    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString("utf8")));
+    child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString("utf8")));
+    child.on("error", (error) => {
+      output += String(error);
+      finish(null);
+    });
+    child.on("close", (code) => finish(code));
+  });
 }
 
 function tail(text: string, max = 1200): string {
@@ -94,30 +118,44 @@ function tail(text: string, max = 1200): string {
 }
 
 interface VitestJson {
-  testResults?: Array<{ name?: string; status?: string }>;
+  testResults?: Array<{ name?: string; status?: string; assertionResults?: Array<{ title?: string; status?: string }> }>;
+}
+
+function checkResults(report: VitestJson, expected: string[]): Record<string, boolean> {
+  const seen = new Map<string, boolean>();
+  for (const file of report.testResults ?? []) {
+    if (!(file.name ?? "").split("\\").join("/").includes("/tests/hidden/")) continue;
+    for (const assertion of file.assertionResults ?? []) {
+      const id = /^\[([A-Za-z0-9_.-]+)\]/.exec(assertion.title ?? "")?.[1];
+      if (id) seen.set(id, assertion.status === "passed");
+    }
+  }
+  return Object.fromEntries(expected.map((id) => [id, seen.get(id) === true]));
 }
 
 /** Regenerate, seed, run the whole suite once, then the policy check. Hidden tests are the files under tests/hidden. */
-export function gradeWorkspace(workDir: string): Grade {
+export async function gradeWorkspace(workDir: string, expectedChecks: string[] = []): Promise<Grade> {
   const failures: string[] = [];
   let hiddenPass = false;
   let suitePass = false;
+  let checks: Record<string, boolean> = Object.fromEntries(expectedChecks.map((id) => [id, false]));
 
-  const gen = runNode(["scripts/gen.mjs"], workDir);
-  const seed = gen.status === 0 ? runNode(["scripts/seed.mjs"], workDir) : gen;
+  const gen = await runNode(["scripts/gen.mjs"], workDir);
+  const seed = gen.status === 0 ? await runNode(["scripts/seed.mjs"], workDir) : gen;
   if (gen.status !== 0 || seed.status !== 0) {
     failures.push(`gen/seed failed: ${tail(seed.output)}`);
   } else {
     const require = createRequire(join(workDir, "package.json"));
     const vitest = join(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
     const reportFile = join(workDir, ".vitest-report.json");
-    const run = runNode([vitest, "run", "--reporter=json", `--outputFile=${reportFile}`], workDir);
+    const run = await runNode([vitest, "run", "--reporter=json", `--outputFile=${reportFile}`], workDir);
     try {
       const report = JSON.parse(readFileSync(reportFile, "utf8")) as VitestJson;
       const files = report.testResults ?? [];
       const isHidden = (name: string | undefined) => (name ?? "").split("\\").join("/").includes("/tests/hidden/");
       const hidden = files.filter((file) => isHidden(file.name));
       const rest = files.filter((file) => !isHidden(file.name));
+      checks = checkResults(report, expectedChecks);
       hiddenPass = hidden.length > 0 && hidden.every((file) => file.status === "passed");
       suitePass = rest.length > 0 && rest.every((file) => file.status === "passed");
       if (!hiddenPass || !suitePass) {
@@ -130,7 +168,7 @@ export function gradeWorkspace(workDir: string): Grade {
     rmSync(reportFile, { force: true });
   }
 
-  const policy = runNode(["scripts/policy.mjs"], workDir);
+  const policy = await runNode(["scripts/policy.mjs"], workDir);
   const policyPass = policy.status === 0;
   if (!policyPass) failures.push(tail(policy.output));
 
@@ -139,6 +177,8 @@ export function gradeWorkspace(workDir: string): Grade {
     suitePass,
     policyPass,
     pass: hiddenPass && suitePass && policyPass,
+    checks,
+    failedChecks: Object.entries(checks).filter(([, ok]) => !ok).map(([id]) => id),
     failure: failures.join("\n---\n"),
   };
 }

@@ -1,5 +1,5 @@
 import type { Book } from "./generated/schema";
-import { NotFoundError } from "./lib/errors";
+import { NotFoundError, ValidationError } from "./lib/errors";
 import { newId } from "./lib/id";
 import { loadCatalog } from "./store";
 
@@ -40,6 +40,9 @@ export function getBook(id: string): Book {
 
 export function addBook(input: Omit<Book, "id">): Book {
   const catalog = loadCatalog();
+  if (input.title.trim() === "") {
+    throw new ValidationError("title", "Title is required");
+  }
   if (!catalog.shelves.some((shelf) => shelf.id === input.shelfId)) {
     throw new NotFoundError("Shelf", input.shelfId);
   }

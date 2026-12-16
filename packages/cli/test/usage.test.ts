@@ -34,6 +34,7 @@ describe("parseCodexJsonl", () => {
   it("counts shell commands once each and only meko tool calls", () => {
     const usage = parseCodexJsonl(CODEX_SAMPLE);
     expect(usage.shellCommands).toBe(2);
+    expect(usage.commands).toEqual(["ls", "node scripts/test.mjs"]);
     expect(usage.mekoCalls).toBe(2);
     expect(usage.mekoByTool).toEqual({ context_search: 1, memory_add: 1 });
     expect(usage.finalMessage).toBe("Done.");
@@ -91,9 +92,19 @@ describe("parseClaudeOutput", () => {
     ].join("\n");
     const usage = parseClaudeOutput(stream);
     expect(usage.shellCommands).toBe(1);
+    expect(usage.commands).toEqual(["node scripts/test.mjs"]);
     expect(usage.mekoCalls).toBe(2);
     expect(usage.mekoByTool).toEqual({ context_search: 1, memory_add: 1 });
     expect(usage.costUsd).toBe(0.1234);
+  });
+
+  it("shortens long multi-line commands", () => {
+    const long = `echo ${"x".repeat(400)}\nsecond line`;
+    const stream = line({ type: "assistant", message: { content: [{ type: "tool_use", id: "u1", name: "Bash", input: { command: long } }] } });
+    const [command] = parseClaudeOutput(stream).commands;
+    expect(command?.length).toBe(300);
+    expect(command?.endsWith("...")).toBe(true);
+    expect(command).not.toContain("\n");
   });
 
   it("reads the array form of --output-format json --verbose", () => {

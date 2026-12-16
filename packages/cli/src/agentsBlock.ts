@@ -5,20 +5,47 @@ import { KEY_ENV, MEKO_URL, USER_AGENT } from "./meko/client.js";
 export const BLOCK_START = "<!-- baton:start -->";
 export const BLOCK_END = "<!-- baton:end -->";
 
-export function renderBlock(datapackId: string): string {
-  return [
-    BLOCK_START,
-    `## Shared memory (Baton, Meko datapack \`${datapackId}\`)`,
-    "",
-    "Coding agents on this repo share one memory. Use the `meko` MCP tools.",
-    "",
-    "1. Call `conversation_create` with `title` (your task in a few words) and `agent_id` (`claude` or `codex`). Keep the returned `id` as `conversation_id`.",
-    `2. Before you start: call \`context_search\` with \`query\` (your task), \`conversation_id\` and \`datapack_id\` \`${datapackId}\`. Read what earlier agents learned.`,
-    `3. When you finish: call \`memory_add\` with \`text\` (one to three sentences: what you learned, why it matters, which files), \`conversation_id\`, \`datapack_id\` \`${datapackId}\`, your \`agent_id\`, and \`metadata\` as a JSON string, for example \`{"kind":"gotcha","why":"...","files":"a.ts,b.ts"}\`. Only record things the code does not make obvious (gotchas, decisions, conventions). No secrets.`,
-    "",
-    'If the `meko` tools are not available, run `baton recall "<task>"` and `baton note "<text>" --why "<why>" --files <a,b> --agent <name>` instead.',
-    BLOCK_END,
-  ].join("\n");
+/**
+ * "agent": the agent searches memory itself (MCP tools, no hook).
+ * "automatic": a Claude hook or `baton exec` puts the notes in front of the task, so the agent only has to write one at the end.
+ */
+export type RecallMode = "agent" | "automatic";
+
+export function renderBlock(datapackId: string, mode: RecallMode = "agent"): string {
+  const conversation =
+    "Call `conversation_create` with `title` (your task in a few words) and `agent_id` (`claude` or `codex`). Keep the returned `id` as `conversation_id`.";
+  const note = `call \`memory_add\` with \`text\` (one to three sentences: what you learned, why it matters, which files), \`conversation_id\`, \`datapack_id\` \`${datapackId}\`, your \`agent_id\`, and \`metadata\` as a JSON string, for example \`{"kind":"gotcha","why":"...","files":"a.ts,b.ts"}\`. Only record things the code does not make obvious (gotchas, decisions, conventions). No secrets.`;
+  const fallback =
+    'If the `meko` tools are not available, run `baton recall "<task>"` and `baton note "<text>" --why "<why>" --files <a,b> --agent <name>` instead.';
+  const lines =
+    mode === "automatic"
+      ? [
+          BLOCK_START,
+          `## Shared memory (Baton, Meko datapack \`${datapackId}\`)`,
+          "",
+          'Coding agents on this repo share one memory. Notes from earlier agents and reviewers are added to your task automatically under "Baton recall". Read them first.',
+          "",
+          "When you finish, leave a note for the next agent:",
+          `1. ${conversation}`,
+          `2. ${note.charAt(0).toUpperCase()}${note.slice(1)}`,
+          "",
+          fallback,
+          BLOCK_END,
+        ]
+      : [
+          BLOCK_START,
+          `## Shared memory (Baton, Meko datapack \`${datapackId}\`)`,
+          "",
+          "Coding agents on this repo share one memory. Use the `meko` MCP tools.",
+          "",
+          `1. ${conversation}`,
+          `2. Before you start: call \`context_search\` with \`query\` (your task), \`conversation_id\` and \`datapack_id\` \`${datapackId}\`. Read what earlier agents learned.`,
+          `3. When you finish: ${note}`,
+          "",
+          fallback,
+          BLOCK_END,
+        ];
+  return lines.join("\n");
 }
 
 /** Replace the marked block if present, otherwise append it. Everything outside the markers is left alone. */

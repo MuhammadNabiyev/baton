@@ -1,5 +1,5 @@
 import type { Shelf } from "./generated/schema";
-import { NotFoundError } from "./lib/errors";
+import { ConflictError, NotFoundError } from "./lib/errors";
 import { newId } from "./lib/id";
 import { today } from "./lib/time";
 import { loadCatalog } from "./store";
@@ -17,6 +17,8 @@ export function getShelf(id: string): Shelf {
 export function createShelf(name: string): Shelf {
   const trimmed = name.trim();
   if (trimmed === "") throw new Error("Shelf name must not be blank");
+  const taken = loadCatalog().shelves.some((shelf) => shelf.name.toLowerCase() === trimmed.toLowerCase());
+  if (taken) throw new ConflictError(`Shelf already exists: ${trimmed}`);
   const shelf: Shelf = { id: newId("shf"), name: trimmed, createdDay: today() };
   loadCatalog().shelves.push(shelf);
   return shelf;

@@ -1,6 +1,7 @@
 import type { Book } from "./generated/schema";
-import { NotFoundError } from "./lib/errors";
+import { NotFoundError, ValidationError } from "./lib/errors";
 import { newId } from "./lib/id";
+import { normalizeLanguage } from "./lib/languages";
 import { loadCatalog } from "./store";
 
 export interface BookListing {
@@ -42,10 +43,13 @@ export function getBook(id: string): Book {
 
 export function addBook(input: Omit<Book, "id">): Book {
   const catalog = loadCatalog();
+  if (input.title.trim() === "") {
+    throw new ValidationError("title", "Title is required");
+  }
   if (!catalog.shelves.some((shelf) => shelf.id === input.shelfId)) {
     throw new NotFoundError("Shelf", input.shelfId);
   }
-  const book: Book = { id: newId("bk"), ...input };
+  const book: Book = { id: newId("bk"), ...input, language: normalizeLanguage(input.language) };
   catalog.books.push(book);
   return book;
 }

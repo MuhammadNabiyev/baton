@@ -19,6 +19,7 @@ function emptyUsage(): ParsedUsage {
     costUsd: null,
     turns: null,
     shellCommands: null,
+    commands: [],
     mekoCalls: null,
     mekoByTool: {},
     finalMessage: undefined,
@@ -39,6 +40,14 @@ function parseLines(text: string): Dict[] {
     }
   }
   return events;
+}
+
+const MAX_COMMANDS = 300;
+
+function shorten(command: unknown): string | undefined {
+  if (typeof command !== "string") return undefined;
+  const flat = command.replace(/\s+/g, " ").trim();
+  return flat.length > 300 ? `${flat.slice(0, 297)}...` : flat;
 }
 
 function add(total: number | null, value: number | undefined): number | null {
@@ -76,7 +85,11 @@ export function parseCodexJsonl(stdout: string): ParsedUsage {
       const item = event.item;
       const id = typeof item.id === "string" ? item.id : undefined;
       if (item.type === "command_execution") {
-        if (id === undefined || !commandIds.has(id)) commands += 1;
+        if (id === undefined || !commandIds.has(id)) {
+          commands += 1;
+          const text = shorten(item.command);
+          if (text && usage.commands.length < MAX_COMMANDS) usage.commands.push(text);
+        }
         if (id !== undefined) commandIds.add(id);
       } else if (item.type === "mcp_tool_call") {
         const server = typeof item.server === "string" ? item.server : "";
@@ -137,7 +150,11 @@ export function parseClaudeOutput(stdout: string): ParsedUsage {
           toolIds.add(id);
         }
         const name = typeof block.name === "string" ? block.name : "";
-        if (name === "Bash") shell += 1;
+        if (name === "Bash") {
+          shell += 1;
+          const text = shorten(isDict(block.input) ? block.input.command : undefined);
+          if (text && usage.commands.length < MAX_COMMANDS) usage.commands.push(text);
+        }
         else if (name.startsWith("mcp__meko__")) {
           meko += 1;
           const tool = name.slice("mcp__meko__".length);

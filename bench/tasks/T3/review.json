@@ -1,0 +1,4 @@
+{
+  "T3.trimmed": "Shelf names are trimmed before they are stored and returned. createShelf with '  Maps  ' gives the name 'Maps'.",
+  "T3.unique-name": "Shelf names are unique, ignoring case and surrounding spaces. Creating a shelf whose name already exists, for example 'fiction' when 'Fiction' is there, must throw ConflictError (the same class loans use for conflicts)."
+}

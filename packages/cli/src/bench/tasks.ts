@@ -6,8 +6,15 @@ import type { RepoPaths } from "./paths.js";
 export interface Task {
   id: string;
   prompt: string;
+  /** First sentence of the ticket, used to anchor review notes in memory. */
+  title: string;
   hiddenFiles: string[];
+  /** Every check id found in the hidden tests, in file order. Titles look like "[T1.lowercase] ...". */
+  checkIds: string[];
+  /** Reviewer comment per check id. Only convention checks have one; the others are plain spec checks. */
+  review: Record<string, string>;
   solutionDir: string;
+  naiveDir: string;
 }
 
 export function listTaskIds(paths: RepoPaths): string[] {
@@ -15,6 +22,26 @@ export function listTaskIds(paths: RepoPaths): string[] {
     .filter((entry) => entry.isDirectory() && /^T\d+$/.test(entry.name))
     .map((entry) => entry.name)
     .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+const CHECK_TITLE = /^[ \t]*(?:it|test)\(\s*(["'`])\[([A-Za-z0-9_.-]+)\]/gm;
+
+export function extractCheckIds(source: string): string[] {
+  return [...source.matchAll(CHECK_TITLE)].map((match) => match[2] as string);
+}
+
+export function loadReview(file: string): Record<string, string> {
+  if (!existsSync(file)) return {};
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new CliError(`${file} must be a JSON object of check id to comment.`);
+  }
+  const review: Record<string, string> = {};
+  for (const [id, comment] of Object.entries(parsed)) {
+    if (typeof comment !== "string" || comment.trim() === "") throw new CliError(`${file}: the comment for ${id} must be a non-empty string.`);
+    review[id] = comment.trim();
+  }
+  return review;
 }
 
 export function loadTask(paths: RepoPaths, id: string): Task {
@@ -27,11 +54,21 @@ export function loadTask(paths: RepoPaths, id: string): Task {
   const hiddenFiles = existsSync(hiddenDir)
     ? readdirSync(hiddenDir).filter((name) => name.endsWith(".test.ts")).map((name) => join(hiddenDir, name))
     : [];
+  const checkIds = hiddenFiles.flatMap((file) => extractCheckIds(readFileSync(file, "utf8")));
+  const review = loadReview(join(dir, "review.json"));
+  for (const checkId of Object.keys(review)) {
+    if (!checkIds.includes(checkId)) throw new CliError(`${id}/review.json has a comment for ${checkId}, which no hidden test defines.`);
+  }
+  const prompt = readFileSync(promptFile, "utf8").trim();
   return {
     id,
-    prompt: readFileSync(promptFile, "utf8").trim(),
+    prompt,
+    title: prompt.split(/(?<=\.)\s/)[0] ?? prompt,
     hiddenFiles,
+    checkIds,
+    review,
     solutionDir: join(paths.solutionsDir, id),
+    naiveDir: join(paths.root, "bench", "naive", id),
   };
 }
 

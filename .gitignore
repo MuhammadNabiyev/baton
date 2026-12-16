@@ -6,3 +6,4 @@ bench/tmp/
 .env*
 *.tsbuildinfo
 fixture/shelfwise/data/catalog.json
+bench/results/raw/

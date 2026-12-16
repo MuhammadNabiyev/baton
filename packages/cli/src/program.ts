@@ -6,6 +6,8 @@ import { locateRepo } from "./bench/paths.js";
 import { buildReport, loadResults, renderMarkdown } from "./bench/report.js";
 import { defaultBenchDeps, runBench, type BenchDeps } from "./bench/runner.js";
 import { renderVerify, verifyBench } from "./bench/verify.js";
+import { runExec } from "./commands/exec.js";
+import { runHook } from "./commands/hook.js";
 import { runInit } from "./commands/init.js";
 import { runMemories } from "./commands/memories.js";
 import { runNote } from "./commands/note.js";
@@ -15,6 +17,7 @@ import type { Ctx } from "./context.js";
 import { CliError, redact } from "./errors.js";
 import { KEY_ENV, McpMekoClient, requireApiKey, withDebug, type MekoClient } from "./meko/client.js";
 import { MekoApi } from "./meko/api.js";
+import { runChild, type RunChildFn } from "./childProcess.js";
 
 export interface CliDeps {
   cwd: string;
@@ -24,6 +27,10 @@ export interface CliDeps {
   /** Builds the Meko client on first use. Tests pass a fake here. */
   createClient?: (env: NodeJS.ProcessEnv) => MekoClient;
   bench?: BenchDeps;
+  /** Whole of stdin, for the hook and for `exec ... -`. */
+  readStdin?: () => Promise<string>;
+  runChild?: RunChildFn;
+  hookTimeoutMs?: number;
 }
 
 function positiveInt(value: string): number {
@@ -36,7 +43,22 @@ function collect(value: string, previous: string[]): string[] {
   return [...previous, value];
 }
 
-export function buildProgram(deps: CliDeps): Command {
+async function readAllStdin(): Promise<string> {
+  if (process.stdin.isTTY) return "";
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export interface BuiltProgram {
+  program: Command;
+  /** Parse and run; resolves with the exit code a command asked for (0 unless `exec` ran a child). */
+  run: (argv: string[]) => Promise<number>;
+  /** Close the Meko connection if one was opened. Never throws, never waits more than two seconds. */
+  dispose: () => Promise<void>;
+}
+
+export function buildProgram(deps: CliDeps): BuiltProgram {
   const program = new Command();
   program
     .name("baton")
@@ -48,6 +70,7 @@ export function buildProgram(deps: CliDeps): Command {
     .configureOutput({ writeOut: (text) => deps.out(text.replace(/\n$/, "")), writeErr: (text) => deps.err(text.replace(/\n$/, "")) });
 
   let api: MekoApi | undefined;
+  let exitCode = 0;
   const ctx = (): Ctx => {
     const debug = Boolean(program.opts<{ debug?: boolean }>().debug);
     return {
@@ -58,7 +81,7 @@ export function buildProgram(deps: CliDeps): Command {
       err: deps.err,
       api: () => {
         if (!api) {
-          const base = deps.createClient ? deps.createClient(deps.env) : new McpMekoClient({ apiKey: requireApiKey(deps.env) });
+          const base = deps.createClient ? deps.createClient(deps.env) : new McpMekoClient({ apiKey: requireApiKey(deps.env), url: deps.env.BATON_MEKO_URL?.trim() || undefined });
           api = new MekoApi(debug ? withDebug(base, (line) => deps.err(redact(line, deps.env[KEY_ENV]))) : base);
         }
         return api;
@@ -71,7 +94,29 @@ export function buildProgram(deps: CliDeps): Command {
     .description("create a datapack, write .baton.json, add the agent instructions block, print MCP config")
     .option("--name <name>", "datapack name (default: the folder name)")
     .option("--force", "create a new datapack even if .baton.json exists")
-    .action((options: { name?: string; force?: boolean }) => runInit(ctx(), options));
+    .option("--install-hook", "write the Claude Code recall hook into .claude/settings.json")
+    .option("--hook-command <command>", "how the hook starts Baton", "baton hook claude")
+    .action((options: { name?: string; force?: boolean; installHook?: boolean; hookCommand?: string }) => runInit(ctx(), options));
+
+  program
+    .command("hook")
+    .description("hooks for agent tools")
+    .command("claude")
+    .description("Claude Code UserPromptSubmit hook: recall shared memory for the prompt on stdin and print it as additional context")
+    .action(async () => {
+      await runHook(ctx(), { readStdin: deps.readStdin ?? readAllStdin, timeoutMs: deps.hookTimeoutMs });
+    });
+
+  program
+    .command("exec")
+    .description("run an agent command with recalled notes put in front of its prompt (for agents without hooks, such as Codex). Write the agent command after --")
+    .argument("<command...>", "the agent command; the prompt is its last argument, or - to read it from stdin")
+    .option("--task <text>", "search with this text instead of the prompt")
+    .option("--datapack <id>", "datapack id (default: BATON_DATAPACK or .baton.json)")
+    .option("--agent <name>", "agent id used for the search (default: the command name)")
+    .action(async (command: string[], options: { task?: string; datapack?: string; agent?: string }) => {
+      exitCode = await runExec(ctx(), command, options, { readStdin: deps.readStdin ?? readAllStdin, runChild: deps.runChild ?? runChild });
+    });
 
   program
     .command("recall")
@@ -174,10 +219,10 @@ export function buildProgram(deps: CliDeps): Command {
 
   bench
     .command("report")
-    .description("summarise bench/results into a markdown table and a JSON file for the dashboard")
+    .description("summarise bench/results: prints markdown and writes report.md and report.json for the dashboard")
     .option("--from <path>", "results folder or .jsonl file (default: bench/results)")
     .option("--json <file>", "where to write the JSON (default: <results>/report.json)")
-    .option("--md <file>", "also write the markdown to this file")
+    .option("--md <file>", "where to write the markdown (default: <results>/report.md)")
     .option("--repo <dir>", "path to the baton repo")
     .action((options: { from?: string; json?: string; md?: string; repo?: string }) => {
       const paths = locateRepo(options.repo, deps.cwd);
@@ -189,9 +234,11 @@ export function buildProgram(deps: CliDeps): Command {
       const jsonPath = options.json ? resolve(deps.cwd, options.json) : join(paths.resultsDir, "report.json");
       mkdirSync(dirname(jsonPath), { recursive: true });
       writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
-      if (options.md) writeFileSync(resolve(deps.cwd, options.md), markdown);
+      const mdPath = options.md ? resolve(deps.cwd, options.md) : join(paths.resultsDir, "report.md");
+      mkdirSync(dirname(mdPath), { recursive: true });
+      writeFileSync(mdPath, markdown);
       deps.out(markdown.trimEnd());
-      deps.out(`\nWrote ${jsonPath}`);
+      deps.out(`\nWrote ${mdPath} and ${jsonPath}`);
     });
 
   bench
@@ -200,24 +247,31 @@ export function buildProgram(deps: CliDeps): Command {
     .option("--task <ids>", "limit to some tasks, comma separated")
     .option("--skip-fixture", "skip the fixture trap checks")
     .option("--repo <dir>", "path to the baton repo")
-    .action((options: { task?: string; skipFixture?: boolean; repo?: string }) => {
+    .action(async (options: { task?: string; skipFixture?: boolean; repo?: string }) => {
       const paths = locateRepo(options.repo, deps.cwd);
       const only = options.task ? options.task.split(",").map((id) => id.trim().toUpperCase()) : undefined;
-      const report = verifyBench(paths, only, !options.skipFixture);
+      const report = await verifyBench(paths, only, !options.skipFixture);
       deps.out(renderVerify(report));
       if (!report.ok) throw new CliError("bench verify found problems.");
     });
 
-  return program;
+  const dispose = async (): Promise<void> => {
+    if (!api) return;
+    await Promise.race([api.close().catch(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, 2000).unref())]);
+  };
+  const run = async (argv: string[]): Promise<number> => {
+    await program.parseAsync(argv, { from: "user" });
+    return exitCode;
+  };
+  return { program, run, dispose };
 }
 
 /** Run the CLI and return the exit code. Never throws. */
 export async function runCli(argv: string[], deps: CliDeps): Promise<number> {
-  const program = buildProgram(deps);
+  const { run, dispose } = buildProgram(deps);
   const secret = deps.env[KEY_ENV];
   try {
-    await program.parseAsync(argv, { from: "user" });
-    return 0;
+    return await run(argv);
   } catch (error) {
     if (error instanceof CommanderError) {
       return error.exitCode === 0 ? 0 : 1;
@@ -225,5 +279,7 @@ export async function runCli(argv: string[], deps: CliDeps): Promise<number> {
     const message = error instanceof Error ? error.message : String(error);
     deps.err(`baton: ${redact(message, secret)}`);
     return 1;
+  } finally {
+    await dispose();
   }
 }
