@@ -1,0 +1,1 @@
+Add `createShelf(name)` to the shelves module. It creates a shelf and returns `{ id, name, createdDay }`, where `id` starts with `shf_` and `createdDay` is today's date as YYYY-MM-DD. Blank names should throw. The new shelf must show up in `listShelves()`. Add a test.

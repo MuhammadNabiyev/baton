@@ -1,0 +1,23 @@
+{
+  "name": "baton-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "One memory for every coding agent, on Meko.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "workspaces": ["packages/cli", "fixture/shelfwise"],
+  "scripts": {
+    "build": "npm run build -w packages/cli",
+    "typecheck": "npm run typecheck -w packages/cli && npm run typecheck -w fixture/shelfwise",
+    "test": "npm test -w packages/cli && node fixture/shelfwise/scripts/test.mjs",
+    "baton": "tsx packages/cli/src/index.ts",
+    "bench:verify": "tsx packages/cli/src/index.ts bench verify"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

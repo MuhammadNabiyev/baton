@@ -1,0 +1,1 @@
+Books need a language. Add a `language` field (a two-letter code such as "en" or "az") to the Book schema, default "en" for existing records, and include it in what `listBooks()` returns. Add a test.

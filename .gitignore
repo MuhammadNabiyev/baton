@@ -1,0 +1,8 @@
+node_modules
+dist
+/graft/
+.secrets/
+bench/tmp/
+.env*
+*.tsbuildinfo
+fixture/shelfwise/data/catalog.json

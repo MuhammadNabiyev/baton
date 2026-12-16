@@ -1,0 +1,32 @@
+{
+  "entities": {
+    "Shelf": {
+      "collection": "shelves",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "createdDay": { "type": "string" }
+      }
+    },
+    "Book": {
+      "collection": "books",
+      "fields": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "year": { "type": "integer" },
+        "shelfId": { "type": "string" }
+      }
+    },
+    "Loan": {
+      "collection": "loans",
+      "fields": {
+        "id": { "type": "string" },
+        "bookId": { "type": "string" },
+        "outAt": { "type": "string" },
+        "dueAt": { "type": "string" },
+        "returnedAt": { "type": "string", "optional": true }
+      }
+    }
+  }
+}
