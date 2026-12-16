@@ -1,0 +1,23 @@
+PS shelfwise> baton init --name shelfwise-demo --install-hook
+Created datapack "shelfwise-demo": 172cbe53-5bc3-4911-9afe-cdccbe3f1529
+created AGENTS.md
+created CLAUDE.md
+
+Wrote .baton.json. Keep your key in the environment (MEKO_API_KEY), never in a file.
+
+created .mcp.json (Meko MCP server for Claude Code; the key is read from the environment)
+
+Codex CLI: add this to ~/.codex/config.toml:
+[mcp_servers.meko]
+url = "https://mcp.mekodata.ai/mcp"
+bearer_token_env_var = "MEKO_API_KEY"
+http_headers = { "User-Agent" = "baton/0.1" }
+default_tools_approval_mode = "approve"
+
+or pass it per run:
+codex exec -c mcp_servers.meko.url="https://mcp.mekodata.ai/mcp" -c mcp_servers.meko.bearer_token_env_var="MEKO_API_KEY" -c mcp_servers.meko.http_headers={"User-Agent"="baton/0.1"} -c mcp_servers.meko.default_tools_approval_mode="approve" "<task>"
+
+created .claude\settings.json (Claude Code now recalls shared memory before every prompt)
+
+Guaranteed recall for Codex, which has no prompt hook: run it through baton, with the prompt last:
+baton exec -- codex exec --json "<task>"

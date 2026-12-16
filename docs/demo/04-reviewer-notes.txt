@@ -1,0 +1,5 @@
+PS shelfwise> baton note --kind review --agent reviewer "We only accept a fixed set of language codes: en, az, ru, tr, de, fr, es, ar (the list is SUPPORTED_LANGUAGES). Anything else, including real ISO codes such as zu or ja, must throw ValidationError with field 'language' when a book is added."
+Saved review from reviewer to datapack 172cbe53-5bc3-4911-9afe-cdccbe3f1529 (memory bbaedf3f-45c2-4a4a-b5bd-a7eb8ee91c88).
+
+PS shelfwise> baton note --kind review --agent reviewer "Language codes are stored lowercase. addBook with language 'AZ' must store and list 'az'."
+Saved review from reviewer to datapack 172cbe53-5bc3-4911-9afe-cdccbe3f1529 (memory 205ee2ec-26ea-4266-9fc8-d2cf0035fa14).

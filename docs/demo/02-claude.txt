@@ -1,0 +1,11 @@
+PS shelfwise> claude -p "Books need a language. Add a `language` field (a two-letter code such as "en" or "az") to the Book schema, default "en" for existing records, and include it in what `listBooks()` returns. Add a test."
+Books now have a `language` field, and `listBooks()` returns it. The full pipeline (`node scripts/test.mjs`, which runs gen, seed, vitest and the policy check) passes with 21 tests, and `tsc --noEmit` is clean.
+
+- **Schema:** I added `language` to Book in `schema/catalog.json` as a string with default `"en"`. I regenerated `src/generated/schema.ts` with `scripts/gen.mjs` rather than editing it by hand. Existing records without the field now parse as `"en"`.
+- **`src/books.ts`:** `BookListing` and `listBooks()` include `language`.
+- **`addBook` (not requested):** `language` is optional and defaults to `"en"`. It throws a `ValidationError` unless the value is two lowercase letters, such as `en` or `az`. I added the check because the field is meant to be a two-letter code.
+- **Tests:** I added two tests to `tests/books.test.ts`. One checks that every listed book has a two-letter language, that a new book defaults to `en`, and that an `az` book comes back as `az`. The other checks that an invalid code is rejected.
+
+`npm test` is plain `vitest run`, which fails with a missing `data/catalog.json` unless the seed script has run first. Use `node scripts/test.mjs` instead.
+
+The Meko note for the next agent isn't saved, because I didn't load those tools.

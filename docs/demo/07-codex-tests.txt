@@ -1,0 +1,18 @@
+PS shelfwise> node scripts/test.mjs   # same reviewer tests
+gen: src/generated/schema.ts
+seed: data/catalog.json (5 shelves, 12 books, 5 loans)
+
+ RUN  v3.2.7 D:/Tests/competitions/contextcon-2027/demo/shelfwise
+
+ тЬУ tests/lib.test.ts (6 tests) 12ms
+ тЬУ tests/loans.test.ts (3 tests) 14ms
+ тЬУ tests/shelves.test.ts (3 tests) 36ms
+ тЬУ tests/hidden/t1.test.ts (6 tests) 51ms
+ тЬУ tests/books.test.ts (24 tests) 83ms
+
+ Test Files  5 passed (5)
+      Tests  42 passed (42)
+   Start at  03:27:56
+   Duration  925ms (transform 489ms, setup 0ms, collect 978ms, tests 196ms, environment 2ms, prepare 1.09s)
+
+policy: ok

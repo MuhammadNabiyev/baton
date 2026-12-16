@@ -1,0 +1,25 @@
+PS shelfwise> node scripts/test.mjs   # with the reviewer's acceptance tests
+
+тОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОп[1/2]тОп
+
+ FAIL  tests/hidden/t1.test.ts > T1: book language > [T1.lowercase] stores the language lowercase
+ValidationError: Language must be a two-letter code
+ тЭп addBook src/books.ts:47:11
+     45|   const language = input.language ?? "en";
+     46|   if (!/^[a-z]{2}$/.test(language)) {
+     47|     throw new ValidationError("language", "Language must be a two-lettтАж
+       |           ^
+     48|   }
+     49|   if (input.title.trim() === "") {
+ тЭп add tests/hidden/t1.test.ts:8:10
+ тЭп tests/hidden/t1.test.ts:60:18
+
+тОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОптОп[2/2]тОп
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 25 passed (27)
+   Start at  03:24:17
+   Duration  957ms (transform 313ms, setup 0ms, collect 669ms, tests 191ms, environment 2ms, prepare 1.35s)
+
+vitest: failed
+policy: ok

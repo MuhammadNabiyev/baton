@@ -1,0 +1,34 @@
+PS shelfwise> baton exec --show -- codex exec "Books need a language. Add a `language` field (a two-letter code such as "en" or "az") to the Book schema, default "en" for existing records, and include it in what `listBooks()` returns. Add a test."
+baton.cmd : baton: recalled 2 memories (about 241 tokens)
++ $t = & baton.cmd exec --show -- codex exec -m gpt-6.1-sol --skip-git- ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+Baton recall: team knowledge for this repo that is not written down in the code (most relevant first).
+Team rules from earlier code reviews. They are binding: apply every rule that touches the code you write, even when the
+ task does not repeat it.
+R1. [review] Language codes are stored lowercase. addBook with language 'AZ' must store and list 'az'. Why: code review
+ of the language ticket (by reviewer)
+R2. [review] We only accept a fixed set of language codes: en, az, ru, tr, de, fr, es, ar (the list is SUPPORTED_LANGUA
+GES). Anything else, including real ISO codes such as zu or ja, must throw ValidationError with field 'language' when a
+ book is added. Why: code review of the language ticket (by reviewer)
+When you finish, leave a short note for the next agent: call the Meko tool conversation_create, then memory_add with da
+tapack_id "172cbe53-5bc3-4911-9afe-cdccbe3f1529" and one sentence per non-obvious lesson (how to build or test, convent
+ions, traps).
+
+[Codex session: reads the files, edits schema/catalog.json, regenerates, adds tests, runs node scripts/test.mjs. Full log omitted.]
+
+mcp: meko/conversation_create started
+mcp: meko/conversation_create (completed)
+mcp: meko/memory_add started
+mcp: meko/memory_add (completed)
+
+codex
+Added `language` to the Book schema and `listBooks()`, defaulting to `en`. New books normalize codes to lowercase and r
+eject unsupported languages with `ValidationError` on `language`.
+
+Added regression tests. All 36 tests, type checking, and policy checks pass. Saved the testing workaround in Baton.
+Added `language` to the Book schema and `listBooks()`, defaulting to `en`. New books normalize codes to lowercase and reject unsupported languages with `ValidationError` on `language`.
+
+Added regression tests. All 36 tests, type checking, and policy checks pass. Saved the testing workaround in Baton.
+
+tokens used: 33,938
