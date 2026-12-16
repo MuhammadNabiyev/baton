@@ -1,38 +1,38 @@
 {
-  "generatedAt": "2026-12-16T22:17:37.186Z",
-  "totalRuns": 6,
+  "generatedAt": "2026-12-16T23:15:30.453Z",
+  "totalRuns": 60,
   "conditions": {
     "baseline": {
-      "runs": 1,
+      "runs": 30,
       "passes": 0,
       "passRate": 0,
       "uncachedTokens": {
-        "median": 19188,
-        "mean": 19188
+        "median": 19957,
+        "mean": 20352
       },
       "outputTokens": {
-        "median": 2892,
-        "mean": 2892
+        "median": 2818,
+        "mean": 2789
       },
       "totalTokens": {
-        "median": 368731,
-        "mean": 368731
+        "median": 365721,
+        "mean": 379962
       },
       "costUsd": {
-        "median": 0.1292,
-        "mean": 0.1292
+        "median": 0.1327,
+        "mean": 0.1342
       },
       "turns": {
-        "median": 12,
-        "mean": 12
+        "median": 13,
+        "mean": 13.9
       },
       "shellCommands": {
-        "median": 7,
-        "mean": 7
+        "median": 5.5,
+        "mean": 5.8
       },
       "wallMs": {
-        "median": 69965,
-        "mean": 69965
+        "median": 45808,
+        "mean": 50791
       },
       "mekoCalls": {
         "median": 0,
@@ -40,7 +40,7 @@
       },
       "failedChecks": {
         "median": 2,
-        "mean": 2
+        "mean": 1.9
       },
       "recallMemories": {
         "median": null,
@@ -57,103 +57,103 @@
       "recallHitRate": null
     },
     "meko": {
-      "runs": 5,
-      "passes": 2,
-      "passRate": 0.4,
+      "runs": 30,
+      "passes": 27,
+      "passRate": 0.9,
       "uncachedTokens": {
-        "median": 20977,
-        "mean": 22954
+        "median": 21343,
+        "mean": 21458
       },
       "outputTokens": {
-        "median": 2744,
-        "mean": 3055
+        "median": 2474,
+        "mean": 2597
       },
       "totalTokens": {
-        "median": 304969,
-        "mean": 370080
+        "median": 311048,
+        "mean": 309168
       },
       "costUsd": {
-        "median": 0.1289,
-        "mean": 0.145
+        "median": 0.1317,
+        "mean": 0.1303
       },
       "turns": {
-        "median": 9,
-        "mean": 11.4
+        "median": 7,
+        "mean": 8.9
       },
       "shellCommands": {
         "median": 3,
-        "mean": 3.2
+        "mean": 2.7
       },
       "wallMs": {
-        "median": 38976,
-        "mean": 46097
+        "median": 38704,
+        "mean": 39074
       },
       "mekoCalls": {
         "median": 2,
         "mean": 2.2
       },
       "failedChecks": {
-        "median": 2,
-        "mean": 1.2
+        "median": 0,
+        "mean": 0.2
       },
       "recallMemories": {
-        "median": 6,
-        "mean": 5
+        "median": 8,
+        "mean": 7.5
       },
       "recallTokens": {
-        "median": 650,
-        "mean": 538
+        "median": 835,
+        "mean": 798
       },
       "recallTokensSaved": {
-        "median": 8600,
-        "mean": 8750
+        "median": 8400,
+        "mean": 8448
       },
-      "recallHitRate": 0.8
+      "recallHitRate": 0.9666666666666667
     }
   },
   "savings": {
-    "uncachedTokensPct": -9.3,
-    "outputTokensPct": 5.1,
-    "totalTokensPct": 17.3,
-    "costUsdPct": 0.2,
-    "turnsPct": 25,
-    "shellCommandsPct": 57.1,
-    "wallMsPct": 44.3,
-    "passRatePoints": 40
+    "uncachedTokensPct": -6.9,
+    "outputTokensPct": 12.2,
+    "totalTokensPct": 14.9,
+    "costUsdPct": 0.8,
+    "turnsPct": 46.2,
+    "shellCommandsPct": 45.5,
+    "wallMsPct": 15.5,
+    "passRatePoints": 90
   },
   "byAgent": {
     "claude": {
       "baseline": {
-        "runs": 1,
+        "runs": 30,
         "passes": 0,
         "passRate": 0,
         "uncachedTokens": {
-          "median": 19188,
-          "mean": 19188
+          "median": 19957,
+          "mean": 20352
         },
         "outputTokens": {
-          "median": 2892,
-          "mean": 2892
+          "median": 2818,
+          "mean": 2789
         },
         "totalTokens": {
-          "median": 368731,
-          "mean": 368731
+          "median": 365721,
+          "mean": 379962
         },
         "costUsd": {
-          "median": 0.1292,
-          "mean": 0.1292
+          "median": 0.1327,
+          "mean": 0.1342
         },
         "turns": {
-          "median": 12,
-          "mean": 12
+          "median": 13,
+          "mean": 13.9
         },
         "shellCommands": {
-          "median": 7,
-          "mean": 7
+          "median": 5.5,
+          "mean": 5.8
         },
         "wallMs": {
-          "median": 69965,
-          "mean": 69965
+          "median": 45808,
+          "mean": 50791
         },
         "mekoCalls": {
           "median": 0,
@@ -161,7 +161,7 @@
         },
         "failedChecks": {
           "median": 2,
-          "mean": 2
+          "mean": 1.9
         },
         "recallMemories": {
           "median": null,
@@ -178,94 +178,94 @@
         "recallHitRate": null
       },
       "meko": {
-        "runs": 5,
-        "passes": 2,
-        "passRate": 0.4,
+        "runs": 30,
+        "passes": 27,
+        "passRate": 0.9,
         "uncachedTokens": {
-          "median": 20977,
-          "mean": 22954
+          "median": 21343,
+          "mean": 21458
         },
         "outputTokens": {
-          "median": 2744,
-          "mean": 3055
+          "median": 2474,
+          "mean": 2597
         },
         "totalTokens": {
-          "median": 304969,
-          "mean": 370080
+          "median": 311048,
+          "mean": 309168
         },
         "costUsd": {
-          "median": 0.1289,
-          "mean": 0.145
+          "median": 0.1317,
+          "mean": 0.1303
         },
         "turns": {
-          "median": 9,
-          "mean": 11.4
+          "median": 7,
+          "mean": 8.9
         },
         "shellCommands": {
           "median": 3,
-          "mean": 3.2
+          "mean": 2.7
         },
         "wallMs": {
-          "median": 38976,
-          "mean": 46097
+          "median": 38704,
+          "mean": 39074
         },
         "mekoCalls": {
           "median": 2,
           "mean": 2.2
         },
         "failedChecks": {
-          "median": 2,
-          "mean": 1.2
+          "median": 0,
+          "mean": 0.2
         },
         "recallMemories": {
-          "median": 6,
-          "mean": 5
+          "median": 8,
+          "mean": 7.5
         },
         "recallTokens": {
-          "median": 650,
-          "mean": 538
+          "median": 835,
+          "mean": 798
         },
         "recallTokensSaved": {
-          "median": 8600,
-          "mean": 8750
+          "median": 8400,
+          "mean": 8448
         },
-        "recallHitRate": 0.8
+        "recallHitRate": 0.9666666666666667
       }
     }
   },
   "byTask": {
-    "T2": {
+    "T1": {
       "baseline": {
-        "runs": 1,
+        "runs": 10,
         "passes": 0,
         "passRate": 0,
         "uncachedTokens": {
-          "median": 19188,
-          "mean": 19188
+          "median": 20692,
+          "mean": 22145
         },
         "outputTokens": {
-          "median": 2892,
-          "mean": 2892
+          "median": 2439,
+          "mean": 2747
         },
         "totalTokens": {
-          "median": 368731,
-          "mean": 368731
+          "median": 321918,
+          "mean": 362233
         },
         "costUsd": {
-          "median": 0.1292,
-          "mean": 0.1292
+          "median": 0.1284,
+          "mean": 0.1392
         },
         "turns": {
-          "median": 12,
-          "mean": 12
+          "median": 11,
+          "mean": 12.9
         },
         "shellCommands": {
-          "median": 7,
-          "mean": 7
+          "median": 4.5,
+          "mean": 5.2
         },
         "wallMs": {
-          "median": 69965,
-          "mean": 69965
+          "median": 34277,
+          "mean": 44545
         },
         "mekoCalls": {
           "median": 0,
@@ -290,58 +290,278 @@
         "recallHitRate": null
       },
       "meko": {
-        "runs": 5,
-        "passes": 2,
-        "passRate": 0.4,
+        "runs": 10,
+        "passes": 9,
+        "passRate": 0.9,
         "uncachedTokens": {
-          "median": 20977,
-          "mean": 22954
+          "median": 22914,
+          "mean": 22958
         },
         "outputTokens": {
-          "median": 2744,
-          "mean": 3055
+          "median": 2378,
+          "mean": 2372
         },
         "totalTokens": {
-          "median": 304969,
-          "mean": 370080
+          "median": 294838,
+          "mean": 314424
         },
         "costUsd": {
-          "median": 0.1289,
-          "mean": 0.145
+          "median": 0.1331,
+          "mean": 0.1353
         },
         "turns": {
-          "median": 9,
-          "mean": 11.4
+          "median": 7,
+          "mean": 7.3
         },
         "shellCommands": {
           "median": 3,
-          "mean": 3.2
+          "mean": 3.3
         },
         "wallMs": {
-          "median": 38976,
-          "mean": 46097
+          "median": 39126,
+          "mean": 39191
+        },
+        "mekoCalls": {
+          "median": 2,
+          "mean": 2
+        },
+        "failedChecks": {
+          "median": 0,
+          "mean": 0.2
+        },
+        "recallMemories": {
+          "median": 8,
+          "mean": 7.2
+        },
+        "recallTokens": {
+          "median": 881,
+          "mean": 795
+        },
+        "recallTokensSaved": {
+          "median": 8400,
+          "mean": 8400
+        },
+        "recallHitRate": 0.9
+      }
+    },
+    "T2": {
+      "baseline": {
+        "runs": 10,
+        "passes": 0,
+        "passRate": 0,
+        "uncachedTokens": {
+          "median": 18062,
+          "mean": 18768
+        },
+        "outputTokens": {
+          "median": 2741,
+          "mean": 2724
+        },
+        "totalTokens": {
+          "median": 366497,
+          "mean": 359858
+        },
+        "costUsd": {
+          "median": 0.1269,
+          "mean": 0.1256
+        },
+        "turns": {
+          "median": 12,
+          "mean": 12.9
+        },
+        "shellCommands": {
+          "median": 6,
+          "mean": 6.1
+        },
+        "wallMs": {
+          "median": 49471,
+          "mean": 55947
+        },
+        "mekoCalls": {
+          "median": 0,
+          "mean": 0
+        },
+        "failedChecks": {
+          "median": 2,
+          "mean": 2
+        },
+        "recallMemories": {
+          "median": null,
+          "mean": null
+        },
+        "recallTokens": {
+          "median": null,
+          "mean": null
+        },
+        "recallTokensSaved": {
+          "median": null,
+          "mean": null
+        },
+        "recallHitRate": null
+      },
+      "meko": {
+        "runs": 10,
+        "passes": 9,
+        "passRate": 0.9,
+        "uncachedTokens": {
+          "median": 21382,
+          "mean": 21647
+        },
+        "outputTokens": {
+          "median": 2773,
+          "mean": 2912
+        },
+        "totalTokens": {
+          "median": 312425,
+          "mean": 314955
+        },
+        "costUsd": {
+          "median": 0.1326,
+          "mean": 0.1335
+        },
+        "turns": {
+          "median": 7,
+          "mean": 9.4
+        },
+        "shellCommands": {
+          "median": 3,
+          "mean": 2.7
+        },
+        "wallMs": {
+          "median": 41418,
+          "mean": 41623
+        },
+        "mekoCalls": {
+          "median": 2,
+          "mean": 2.4
+        },
+        "failedChecks": {
+          "median": 0,
+          "mean": 0.2
+        },
+        "recallMemories": {
+          "median": 8,
+          "mean": 7.5
+        },
+        "recallTokens": {
+          "median": 832,
+          "mean": 786
+        },
+        "recallTokensSaved": {
+          "median": 8400,
+          "mean": 8500
+        },
+        "recallHitRate": 1
+      }
+    },
+    "T3": {
+      "baseline": {
+        "runs": 10,
+        "passes": 0,
+        "passRate": 0,
+        "uncachedTokens": {
+          "median": 20088,
+          "mean": 20144
+        },
+        "outputTokens": {
+          "median": 3048,
+          "mean": 2895
+        },
+        "totalTokens": {
+          "median": 385791,
+          "mean": 417794
+        },
+        "costUsd": {
+          "median": 0.1387,
+          "mean": 0.1378
+        },
+        "turns": {
+          "median": 17.5,
+          "mean": 15.9
+        },
+        "shellCommands": {
+          "median": 5.5,
+          "mean": 6
+        },
+        "wallMs": {
+          "median": 45808,
+          "mean": 51883
+        },
+        "mekoCalls": {
+          "median": 0,
+          "mean": 0
+        },
+        "failedChecks": {
+          "median": 2,
+          "mean": 1.6
+        },
+        "recallMemories": {
+          "median": null,
+          "mean": null
+        },
+        "recallTokens": {
+          "median": null,
+          "mean": null
+        },
+        "recallTokensSaved": {
+          "median": null,
+          "mean": null
+        },
+        "recallHitRate": null
+      },
+      "meko": {
+        "runs": 10,
+        "passes": 9,
+        "passRate": 0.9,
+        "uncachedTokens": {
+          "median": 20165,
+          "mean": 19769
+        },
+        "outputTokens": {
+          "median": 2602,
+          "mean": 2507
+        },
+        "totalTokens": {
+          "median": 321979,
+          "mean": 298126
+        },
+        "costUsd": {
+          "median": 0.1242,
+          "mean": 0.1221
+        },
+        "turns": {
+          "median": 10.5,
+          "mean": 10.1
+        },
+        "shellCommands": {
+          "median": 2,
+          "mean": 2.1
+        },
+        "wallMs": {
+          "median": 36695,
+          "mean": 36407
         },
         "mekoCalls": {
           "median": 2,
           "mean": 2.2
         },
         "failedChecks": {
-          "median": 2,
-          "mean": 1.2
+          "median": 0,
+          "mean": 0.2
         },
         "recallMemories": {
-          "median": 6,
-          "mean": 5
+          "median": 8,
+          "mean": 7.8
         },
         "recallTokens": {
-          "median": 650,
-          "mean": 538
+          "median": 837,
+          "mean": 814
         },
         "recallTokensSaved": {
-          "median": 8600,
-          "mean": 8750
+          "median": 8400,
+          "mean": 8440
         },
-        "recallHitRate": 0.8
+        "recallHitRate": 1
       }
     }
   },
@@ -349,41 +569,185 @@
     "baseline": [
       {
         "n": 1,
-        "runs": 1,
+        "runs": 3,
         "passRate": 0,
-        "medianUncachedTokens": 19188,
-        "medianTotalTokens": 368731,
-        "medianShellCommands": 7,
+        "medianUncachedTokens": 21496,
+        "medianTotalTokens": 384171,
+        "medianShellCommands": 4,
         "meanFailedChecks": 2
+      },
+      {
+        "n": 2,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 22081,
+        "medianTotalTokens": 340512,
+        "medianShellCommands": 4,
+        "meanFailedChecks": 2
+      },
+      {
+        "n": 3,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 19728,
+        "medianTotalTokens": 359484,
+        "medianShellCommands": 6,
+        "meanFailedChecks": 1.67
+      },
+      {
+        "n": 4,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 18019,
+        "medianTotalTokens": 440232,
+        "medianShellCommands": 8,
+        "meanFailedChecks": 2
+      },
+      {
+        "n": 5,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 19729,
+        "medianTotalTokens": 363676,
+        "medianShellCommands": 7,
+        "meanFailedChecks": 1.67
+      },
+      {
+        "n": 6,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 19502,
+        "medianTotalTokens": 331867,
+        "medianShellCommands": 5,
+        "meanFailedChecks": 2
+      },
+      {
+        "n": 7,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 22210,
+        "medianTotalTokens": 339790,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 2
+      },
+      {
+        "n": 8,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 19207,
+        "medianTotalTokens": 443996,
+        "medianShellCommands": 8,
+        "meanFailedChecks": 1.67
+      },
+      {
+        "n": 9,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 21253,
+        "medianTotalTokens": 339098,
+        "medianShellCommands": 5,
+        "meanFailedChecks": 2
+      },
+      {
+        "n": 10,
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 20159,
+        "medianTotalTokens": 375563,
+        "medianShellCommands": 6,
+        "meanFailedChecks": 1.67
       }
     ],
     "meko": [
       {
         "n": 1,
-        "runs": 2,
-        "passRate": 0.5,
-        "medianUncachedTokens": 27560,
-        "medianTotalTokens": 492596,
-        "medianShellCommands": 5.5,
-        "meanFailedChecks": 1
+        "runs": 3,
+        "passRate": 0,
+        "medianUncachedTokens": 21337,
+        "medianTotalTokens": 389080,
+        "medianShellCommands": 5,
+        "meanFailedChecks": 2
       },
       {
         "n": 2,
-        "runs": 2,
-        "passRate": 0.5,
-        "medianUncachedTokens": 20374,
-        "medianTotalTokens": 303656,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 21348,
+        "medianTotalTokens": 314263,
         "medianShellCommands": 2,
-        "meanFailedChecks": 1
+        "meanFailedChecks": 0
       },
       {
         "n": 3,
-        "runs": 1,
-        "passRate": 0,
-        "medianUncachedTokens": 18906,
-        "medianTotalTokens": 257896,
-        "medianShellCommands": 1,
-        "meanFailedChecks": 2
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 24154,
+        "medianTotalTokens": 279373,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 4,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 23424,
+        "medianTotalTokens": 345862,
+        "medianShellCommands": 2,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 5,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 18982,
+        "medianTotalTokens": 258460,
+        "medianShellCommands": 2,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 6,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 20553,
+        "medianTotalTokens": 310302,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 7,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 19777,
+        "medianTotalTokens": 261790,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 8,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 22076,
+        "medianTotalTokens": 274835,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 9,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 22001,
+        "medianTotalTokens": 313055,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
+      },
+      {
+        "n": 10,
+        "runs": 3,
+        "passRate": 1,
+        "medianUncachedTokens": 21270,
+        "medianTotalTokens": 298365,
+        "medianShellCommands": 3,
+        "meanFailedChecks": 0
       }
     ]
   }

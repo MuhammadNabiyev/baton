@@ -4,6 +4,32 @@ One memory for every coding agent.
 
 Baton lets Claude Code and Codex CLI share a single [Meko](https://mekodata.ai) datapack. Before a task, Baton recalls what earlier agents and code reviewers learned and puts it in front of the agent. After the task, the agent leaves a short note: what it learned, why it matters, which files. The next agent, whichever tool it is, starts with that note instead of rediscovering the same gotcha or repeating the same review comment.
 
+Entry for ContextCon: Remember Everything (themes 01 "One Memory, Every Coding Agent" and 08 "Do More With Fewer Tokens").
+
+## Results
+
+Claude Code with Sonnet ran three tasks ten times each, with and without Meko: 60 runs on one fixture repo. A run passes only if every hidden check passes, including team conventions that the ticket does not state and that only a code review would have told the agent.
+
+| Median per run | Without memory | With Baton and Meko |
+|---|---:|---:|
+| Runs that passed everything | 0 of 30 | 27 of 30 |
+| Turns | 13 | 7 |
+| Shell commands | 5.5 | 3 |
+| Total tokens | 365,721 | 311,048 |
+| Output tokens | 2,818 | 2,474 |
+| Uncached tokens | 19,957 | 21,343 |
+| Cost (USD) | 0.1327 | 0.1317 |
+| Wall time | 46 s | 39 s |
+
+The three failures with Meko are the first run of each task, before any review comment existed; every later run passed. The baseline cannot pass by design, because it throws the reviewer's comments away, so the pass rate shows that review feedback carries over between runs, not that Sonnet cannot code. Total tokens fall 14.9% because the agent takes fewer turns (7 instead of 13), but cost stays flat: cached tokens dominate a run, and recall adds a few uncached ones. The reviewer is a script, there is one fixture repo, and the statistics cover Sonnet only. Method, per-task tables, the learning curve and all limitations: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+- How Baton uses Meko: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Benchmark method and results: [docs/BENCHMARK.md](docs/BENCHMARK.md), raw numbers in `bench/results/report.json`
+- Dashboard: DASHBOARD_URL
+- Video: VIDEO_URL
+
+## What is in this repo
+
 This repo has three parts:
 
 - `packages/cli`: the `baton` command line tool (a Meko MCP client) and the benchmark runner.
@@ -110,6 +136,8 @@ Datapack lookup order: `--datapack`, then `BATON_DATAPACK`, then the nearest `.b
 
 The question: does shared memory make agents cheaper and more reliable on a codebase that has habits no README mentions, and on a team that has opinions no code explains?
 
+The results and their limits are in [docs/BENCHMARK.md](docs/BENCHMARK.md). This section is the reference for running it.
+
 There are two kinds of hidden knowledge.
 
 **Traps you can discover by trying.** `fixture/shelfwise` has four, each found only by running things:
@@ -198,6 +226,17 @@ npm run build
 ```
 
 The CLI tests use a fake Meko client, a local MCP server built with the official SDK, and a fake agent for the benchmark runner. They never call the real service. The hook is also tested as a real child process against that local server. The `npm test` run takes about a minute because the runner and verify tests grade real workspaces.
+
+## Built with
+
+Baton was built with AI tools, and this is all of them.
+
+- **Claude Code** with **Claude Opus** and **Claude Sonnet** wrote the CLI, the fixture, the benchmark runner, the tests and these docs, under our direction. Sonnet in Claude Code is also the agent under test in the benchmark.
+- **OpenAI Codex CLI** designed and built the dashboard. It is also the second agent for cross-agent use (`baton exec -- codex exec ...`), but it is not in the benchmark statistics.
+- **Meko** (Meko Context Engine, over MCP) is the only memory store.
+- Local helpers, not part of Baton: Impeccable (design skills, used for the dashboard) and graft (a code graph the agents used to navigate this repo).
+
+Everything else is ordinary: Node 22, TypeScript, the MCP TypeScript SDK, Vitest; React, Vite and Recharts for the dashboard.
 
 ## License
 
