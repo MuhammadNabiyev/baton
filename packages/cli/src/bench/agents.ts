@@ -77,6 +77,9 @@ export function buildCodexCommand(options: BuildOptions): AgentCommand {
       `mcp_servers.meko.bearer_token_env_var="${KEY_ENV}"`,
       "-c",
       `mcp_servers.meko.http_headers={"User-Agent"="${USER_AGENT}"}`,
+      // codex exec cannot ask anyone, and without this every Meko tool call is refused as "needs approval".
+      "-c",
+      'mcp_servers.meko.default_tools_approval_mode="approve"',
     );
   }
   args.push(...(options.extraArgs ?? []), "-");

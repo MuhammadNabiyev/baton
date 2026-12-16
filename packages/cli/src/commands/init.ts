@@ -1,4 +1,6 @@
-import { basename } from "node:path";
+import { basename, join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { CliError } from "../errors.js";
 import { claudeMcpConfig, codexMcpFlags, codexMcpToml, renderBlock, writeBlockFile } from "../agentsBlock.js";
 import { DEFAULT_HOOK_COMMAND, SETTINGS_FILE, hookSettings, installHook } from "../claudeHook.js";
 import { readConfigAt, writeConfig, CONFIG_FILE } from "../config.js";
@@ -39,8 +41,13 @@ export async function runInit(ctx: Ctx, options: InitOptions): Promise<void> {
   ctx.out("");
   ctx.out(`Wrote ${CONFIG_FILE}. Keep your key in the environment (${KEY_ENV}), never in a file.`);
   ctx.out("");
-  ctx.out("Claude Code: save this as .mcp.json in the repo (the key is read from the environment):");
-  ctx.out(claudeMcpConfig());
+  if (options.installHook) {
+    // Claude Code gets the Meko MCP server from the repo's .mcp.json; the key stays a ${MEKO_API_KEY} reference.
+    ctx.out(`${writeMcpJson(ctx.cwd)} .mcp.json (Meko MCP server for Claude Code; the key is read from the environment)`);
+  } else {
+    ctx.out("Claude Code: save this as .mcp.json in the repo (the key is read from the environment):");
+    ctx.out(claudeMcpConfig());
+  }
   ctx.out("");
   ctx.out("Codex CLI: add this to ~/.codex/config.toml:");
   ctx.out(codexMcpToml());
@@ -57,4 +64,21 @@ export async function runInit(ctx: Ctx, options: InitOptions): Promise<void> {
   ctx.out("");
   ctx.out("Guaranteed recall for Codex, which has no prompt hook: run it through baton, with the prompt last:");
   ctx.out('baton exec -- codex exec --json "<task>"');
+}
+
+function writeMcpJson(dir: string): "created" | "updated" {
+  const target = join(dir, ".mcp.json");
+  const existed = existsSync(target);
+  let current: { mcpServers?: Record<string, unknown> } = {};
+  if (existed) {
+    try {
+      current = JSON.parse(readFileSync(target, "utf8")) as typeof current;
+    } catch {
+      throw new CliError(".mcp.json exists but is not valid JSON; fix it or add the Meko server by hand.");
+    }
+  }
+  const meko = (JSON.parse(claudeMcpConfig()) as { mcpServers: Record<string, unknown> }).mcpServers.meko;
+  current.mcpServers = { ...(current.mcpServers ?? {}), meko };
+  writeFileSync(target, `${JSON.stringify(current, null, 2)}\n`);
+  return existed ? "updated" : "created";
 }

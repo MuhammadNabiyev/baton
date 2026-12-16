@@ -53,7 +53,7 @@ $env:MEKO_API_KEY = "<your key>"
 export MEKO_API_KEY=<your key>
 ```
 
-Run the CLI from the repo root with `npm run baton -- <command>`, or build it (`npm run build`) and run `node packages/cli/dist/index.js <command>`. Below, `baton` stands for either.
+Install it once: `npm install`, `npm run build`, `npm link --workspace packages/cli` puts `baton` on your PATH (the Claude Code hook calls `baton hook claude`). Without linking, `npm run baton -- <command>` works from the repo root.
 
 In the repo you want to share memory for:
 
@@ -61,7 +61,7 @@ In the repo you want to share memory for:
 baton init --name my-project --install-hook
 ```
 
-`baton init` creates a datapack, writes `.baton.json` (the datapack id, which is not a secret), adds a marked instruction block to `AGENTS.md` and `CLAUDE.md` (existing content is kept, re-running replaces only the block), and prints the MCP configuration for both agents. With `--install-hook` it also merges the Claude Code recall hook into `.claude/settings.json` (other settings and hooks are kept). Without the flag it prints the snippet so you can paste it yourself.
+`baton init` creates a datapack, writes `.baton.json` (the datapack id, which is not a secret), adds a marked instruction block to `AGENTS.md` and `CLAUDE.md` (existing content is kept, re-running replaces only the block), and prints the MCP configuration for both agents. With `--install-hook` it also merges the Claude Code recall hook into `.claude/settings.json` and the Meko server into `.mcp.json` (other settings, hooks and servers are kept). Without the flag it prints both snippets so you can paste them yourself.
 
 ## Connecting the agents
 
@@ -86,7 +86,10 @@ Codex CLI, in `~/.codex/config.toml`:
 url = "https://mcp.mekodata.ai/mcp"
 bearer_token_env_var = "MEKO_API_KEY"
 http_headers = { "User-Agent" = "baton/0.1" }
+default_tools_approval_mode = "approve"
 ```
+
+`codex exec` has nobody to ask, so without the last line every Meko tool call is refused as "needs approval".
 
 ## How recall reaches the agent
 
@@ -125,7 +128,7 @@ baton exec --task "language field on books" -- codex exec "Fix the thing from th
 | `baton hook claude` | Claude Code `UserPromptSubmit` hook. Reads the hook JSON on stdin, prints `additionalContext`. Never fails the prompt. |
 | `baton exec [--task t] -- <agent command...>` | Recall notes, put them before the prompt, run the agent. |
 | `baton recall "<task>" [--limit n] [--agent a] [--json]` | Search shared memory and print a compact numbered brief. |
-| `baton note "<text>" [--kind gotcha\|decision\|convention] [--why ...] [--files a,b] [--agent claude\|codex]` | Save a note with metadata. |
+| `baton note "<text>" [--kind gotcha\|decision\|convention\|review] [--why ...] [--files a,b] [--agent claude\|codex]` | Save a note with metadata. |
 | `baton memories [--json] [--page-size n]` | List every memory in the datapack, paging through all pages. |
 | `baton promote [ids...] [--all]` | Promote memories to collective memory. |
 | `baton bench run\|report\|verify` | Benchmark, see below. |

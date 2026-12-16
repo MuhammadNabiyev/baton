@@ -88,6 +88,7 @@ export function codexMcpFlags(): string[] {
     `-c mcp_servers.meko.url="${MEKO_URL}"`,
     `-c mcp_servers.meko.bearer_token_env_var="${KEY_ENV}"`,
     `-c mcp_servers.meko.http_headers={"User-Agent"="${USER_AGENT}"}`,
+    `-c mcp_servers.meko.default_tools_approval_mode="approve"`,
   ];
 }
 
@@ -97,5 +98,6 @@ export function codexMcpToml(): string {
     `url = "${MEKO_URL}"`,
     `bearer_token_env_var = "${KEY_ENV}"`,
     `http_headers = { "User-Agent" = "${USER_AGENT}" }`,
+    `default_tools_approval_mode = "approve"`,
   ].join("\n");
 }

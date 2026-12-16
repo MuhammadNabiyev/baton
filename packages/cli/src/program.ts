@@ -133,7 +133,7 @@ export function buildProgram(deps: CliDeps): BuiltProgram {
     .command("note")
     .description("save a short note to shared memory")
     .argument("<text>", "what was learned")
-    .option("--kind <kind>", "gotcha, decision or convention")
+    .option("--kind <kind>", "gotcha, decision, convention, or review (a code reviewer's rule; recall shows it as binding)")
     .option("--why <why>", "why it matters")
     .option("--files <list>", "comma separated files it concerns")
     .option("--agent <name>", "claude, codex or any short name (default: BATON_AGENT or cli)")

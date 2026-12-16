@@ -13,7 +13,7 @@ export interface Ctx {
 }
 
 export const DEFAULT_AGENT = "cli";
-export const KINDS = ["gotcha", "decision", "convention"] as const;
+export const KINDS = ["gotcha", "decision", "convention", "review"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Datapack precedence: --datapack, then BATON_DATAPACK, then the nearest .baton.json. */
