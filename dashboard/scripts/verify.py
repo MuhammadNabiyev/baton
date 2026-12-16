@@ -33,12 +33,12 @@ with sync_playwright() as p:
     filters.get_by_role('radio', name='Codex').click()
     page.get_by_role('heading', name='No Codex memories yet').wait_for()
     filters.get_by_role('radio', name='Reviewer').click()
-    assert page.locator('.memory-row').count() == 5
+    expect(page.locator('.memory-row')).to_have_count(5)
     page.get_by_role('button', name='Show all 6 memories').click()
-    assert page.locator('.memory-row').count() == 6
+    expect(page.locator('.memory-row')).to_have_count(6)
     filters.get_by_role('radio', name='Everyone').click()
     page.get_by_role('searchbox', name='Search memories').fill('daysBetween')
-    assert page.locator('.memory-row').count() == 2
+    expect(page.locator('.memory-row')).to_have_count(2)
     page.get_by_role('searchbox', name='Search memories').fill('nothing-matches-this-query')
     page.get_by_role('heading', name='No matching memories').wait_for()
     page.get_by_role('button', name='Show every memory').click()
@@ -48,7 +48,9 @@ with sync_playwright() as p:
     metrics.get_by_role('radio', name='Uncached').click()
     page.get_by_text('Median uncached tokens by run index', exact=True).wait_for()
     page.locator('.chart-data summary').click()
-    assert page.locator('.chart-data').inner_text().find('27,560') >= 0
+    report = json.loads((ROOT / 'public/data/report.json').read_text(encoding='utf-8'))
+    first_tokens = report['learningCurve']['meko'][0]['medianUncachedTokens']
+    expect(page.locator('.chart-data')).to_contain_text(f'{first_tokens:,}')
     page.locator('.chart-data summary').click()
     metrics.get_by_role('radio', name='Total tokens').click()
 
@@ -77,7 +79,7 @@ with sync_playwright() as p:
     page.reload()
     page.get_by_text('1 memory · newest first', exact=True).wait_for()
     page.get_by_role('radiogroup', name='Filter memories by author').get_by_role('radio', name='Codex').click()
-    assert page.locator('.memory-row').count() == 1
+    expect(page.locator('.memory-row')).to_have_count(1)
     assert 'Time unavailable' in page.locator('.memory-row').inner_text()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Nullable data overflows'
     page.unroute('**/data/report.json')

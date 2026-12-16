@@ -13,7 +13,7 @@ if not AXE.exists():
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', headless=True)
-    page = browser.new_page()
+    page = browser.new_page(reduced_motion="reduce")
     for width in [1440, 390]:
         page.set_viewport_size({'width': width, 'height': 1000})
         page.goto('http://127.0.0.1:4173/')

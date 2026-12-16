@@ -12,4 +12,11 @@ Forest #193e35, lime #d6ef85, paper #f8f9f5, evidence ground #edf2e8. Muted text
 1240px content measure. A two-column introduction and handoff diagram; four open metric columns; split explanation and faithful recall preview; one Recharts plot; compact task evidence; a chronological author-filtered memory list; installation commands. At narrow widths, stack the reading order, keep comparison tables scrollable, wrap code only where doing so preserves meaning, and retain accessible labels. Author and metric controls use Radix Toggle Group. Missing samples remain absent.
 
 ## Evidence and states
-Fetch data relative to Vite's base at runtime. Display pilot scope, unequal sample counts, simulated reviews, pooled pass rates, median aggregation, Claude-only cost and unavailable values. JSON loading and error retry states, empty author/search results, clipboard feedback, and a clearly labeled GitHub placeholder are part of the design. Focus rings and reduced motion are required. No invented campaign numbers.
+Fetch data relative to Vite's base at runtime. Display recorded scope and any unequal sample counts, simulated reviews, pooled pass rates, median aggregation, Claude-only cost and unavailable values. JSON loading and error retry states, empty author/search results, clipboard feedback, and a clearly labeled GitHub placeholder are part of the design. Focus rings and reduced motion are required. No invented campaign numbers.
+
+## Explanatory motion
+Motion handles the single authored handoff, scroll-linked prompt focus, evidence and filter continuity. Handoff arrivals use 550ms with cubic-bezier(0.16, 1, 0.3, 1), staged over 4.35s. It plays once when ledger data is ready, then rests; replay starts a fresh declarative sequence. Note and rule excerpts come from memories.json. Green checks are explicitly an illustration, not a Codex benchmark result.
+
+Only transforms and opacity animate. The learning curve uses a scaled SVG clip rectangle so axes stay still. Run outcomes fill in index order; values remain readable throughout. NumberFlow formats runtime evidence in en-US. Ledger filtering uses Motion layout transitions and bounded arrival delays.
+
+Reduced motion shows completed states immediately, including replay. At 390px the handoff remains visible and the workflow preview stays in view; the three steps are also keyboard-operable buttons. Loading slots preserve section geometry. Data failures are distinct from empty datasets and each resource can be retried independently.

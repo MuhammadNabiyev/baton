@@ -1,17 +1,13 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import {
   ArrowDown,
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
   GitBranch,
+  ChevronDown,
   Search,
-  Terminal,
   X,
 } from "lucide-react";
 import {
@@ -30,16 +26,29 @@ import {
   dollars,
   fmt,
   isRule,
-  memoryLine,
   parseMemories,
   parseReport,
   pct,
-  recallBlock,
   seconds,
   tasks,
 } from "./model";
 import type { CurvePoint, Memory, Pair, Report } from "./model";
 import { REPOSITORY_URL } from "./config";
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useInView,
+  useReducedMotion,
+} from "motion/react";
+import {
+  AnimatedNumber,
+  CopyButton,
+  EvidenceSkeleton,
+  Handoff,
+  HowItWorks,
+  RichText,
+} from "./Experience";
 
 function useData<T>(filename: string, parse: (data: unknown) => T) {
   const [data, setData] = useState<T>();
@@ -80,21 +89,6 @@ function Mark({ small = false }: { small?: boolean }) {
     </svg>
   );
 }
-function RichText({ text }: { text: string }) {
-  return (
-    <>
-      {text
-        .split(/(`[^`]+`)/g)
-        .map((part, index) =>
-          part.startsWith("`") && part.endsWith("`") ? (
-            <code key={index}>{part.slice(1, -1)}</code>
-          ) : (
-            part
-          ),
-        )}
-    </>
-  );
-}
 function ErrorMessage({
   name,
   error,
@@ -115,91 +109,6 @@ function ErrorMessage({
     </div>
   );
 }
-function CopyButton({
-  text,
-  label = "Copy",
-}: {
-  text: string;
-  label?: string;
-}) {
-  const [status, setStatus] = useState("");
-  useEffect(() => {
-    if (!status) return;
-    const timer = setTimeout(() => setStatus(""), 2500);
-    return () => clearTimeout(timer);
-  }, [status]);
-  return (
-    <button
-      className="copy-button"
-      aria-label={label}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setStatus("Copied");
-        } catch {
-          setStatus("Select and copy the text");
-        }
-      }}
-    >
-      {status === "Copied" ? <Check size={15} /> : <Copy size={15} />}
-      <span aria-live="polite">{status || "Copy"}</span>
-    </button>
-  );
-}
-
-function Handoff({ memories }: { memories: Memory[] }) {
-  const note = memories.find((memory) => !isRule(memory));
-  return (
-    <div
-      className="handoff"
-      aria-label="Knowledge flows from Claude Code through Meko to Codex"
-    >
-      <div className="handoff-top">
-        <span>New session. Same team.</span>
-        <GitBranch size={17} />
-      </div>
-      <div className="agent-node">
-        <span className="agent-monogram">C</span>
-        <div>
-          <strong>Claude Code</strong>
-          <span>Leaves a lesson</span>
-        </div>
-        <Check size={17} />
-      </div>
-      <div className="handoff-connector">
-        <span />
-        <span>remember</span>
-      </div>
-      <div className="memory-node">
-        <Mark small />
-        <div>
-          <strong>One shared memory</strong>
-          <span>Meko context engine · Yugabyte</span>
-        </div>
-        <span className="live-dot" />
-      </div>
-      <div className="handoff-connector">
-        <span />
-        <span>recall</span>
-      </div>
-      <div className="agent-node next-agent">
-        <span className="agent-monogram">&gt;_</span>
-        <div>
-          <strong>Codex</strong>
-          <span>Starts with the lesson</span>
-        </div>
-        <ArrowDownRight size={20} />
-      </div>
-      {note && (
-        <p className="handoff-note">
-          <span>From the ledger</span>
-          <RichText text={note.text.split(/(?<=\.)\s/)[0]} />
-        </p>
-      )}
-    </div>
-  );
-}
-
 function Delta({
   label,
   value,
@@ -216,9 +125,6 @@ function Delta({
   detail: string;
 }) {
   const missing = value == null;
-  const display = missing
-    ? "N/A"
-    : `${unit === "pp" && value > 0 ? "+" : ""}${fmt(unit === "pp" ? value : Math.abs(value))}${unit === "pp" ? "" : "%"}`;
   return (
     <div
       className="delta"
@@ -238,7 +144,13 @@ function Delta({
           ) : (
             <ArrowUpRight size={29} strokeWidth={1.7} />
           ))}
-        <strong>{display}</strong>
+        <strong>
+          <AnimatedNumber
+            value={missing ? null : unit === "pp" ? value : Math.abs(value)}
+            signed={unit === "pp"}
+            suffix={unit === "pp" ? "" : "%"}
+          />
+        </strong>
         {!missing && unit === "pp" && <span>pts</span>}
       </div>
       <p>
@@ -251,7 +163,19 @@ function Delta({
   );
 }
 
-function Hero({ report, memories }: { report?: Report; memories: Memory[] }) {
+function Hero({
+  report,
+  memories,
+  loading,
+  memoryFailed,
+  reportFailed,
+}: {
+  report?: Report;
+  memories: Memory[];
+  loading: boolean;
+  memoryFailed: boolean;
+  reportFailed: boolean;
+}) {
   const baseline = report?.conditions.baseline,
     meko = report?.conditions.meko;
   const cost = report?.savings.costUsdPct;
@@ -289,11 +213,15 @@ function Hero({ report, memories }: { report?: Report; memories: Memory[] }) {
               by Yugabyte
             </div>
           </div>
-          <Handoff memories={memories} />
+          <Handoff
+            memories={memories}
+            loading={loading}
+            failed={memoryFailed}
+          />
         </div>
         <div className="result-intro">
           <span>
-            Pilot results{" "}
+            Recorded results{" "}
             <span className="muted-on-dark">/ with Meko vs. without</span>
           </span>
           <a
@@ -304,7 +232,7 @@ function Hero({ report, memories }: { report?: Report; memories: Memory[] }) {
             View source JSON <ArrowUpRight size={13} />
           </a>
         </div>
-        <div className="deltas" aria-busy={!report}>
+        <div className="deltas" aria-busy={!report && !reportFailed}>
           <Delta
             label="Pass rate"
             value={report?.savings.passRatePoints}
@@ -339,164 +267,19 @@ function Hero({ report, memories }: { report?: Report; memories: Memory[] }) {
           />
         </div>
         <div className="pilot-note">
-          <span className="pilot-tag">Pilot, not proof</span>
+          <span className="pilot-tag">Read with context</span>
           <p>
             {report
               ? `${fmt(report.totalRuns)} recorded runs: ${fmt(baseline?.runs)} baseline, ${fmt(meko?.runs)} with Meko. `
               : "Loading recorded runs. "}
-            {costCopy} Small, unequal samples; the full campaign is still to
-            come.
+            {costCopy}{" "}
+            {report && baseline?.runs !== meko?.runs
+              ? "Unequal sample sizes. "
+              : ""}
+            Results describe this repo and these tickets.
           </p>
         </div>
       </div>
-    </section>
-  );
-}
-
-function RecallPreview({ memories }: { memories: Memory[] }) {
-  const [expanded, setExpanded] = useState(false);
-  const unique = useMemo(
-    () => [
-      ...new Map(memories.map((memory) => [memory.text, memory])).values(),
-    ],
-    [memories],
-  );
-  const rules = unique.filter(isRule),
-    notes = unique.filter((memory) => !isRule(memory));
-  const entries = expanded
-    ? [...rules, ...notes]
-    : [...rules.slice(0, 2), ...notes.slice(0, 1)];
-  const text = recallBlock(entries);
-  return (
-    <div className="recall-panel">
-      <div className="recall-toolbar">
-        <span>
-          <Terminal size={16} /> What the next agent reads
-        </span>
-        <CopyButton text={text} label="Copy the recall example" />
-      </div>
-      <div
-        className="recall-code"
-        tabIndex={0}
-        role="region"
-        aria-label="Example recall block"
-      >
-        <pre>
-          {!entries.length ? (
-            text
-          ) : (
-            <>
-              <span className="code-opening">
-                Baton recall: team knowledge for this repo that is not written
-                down in the code (most relevant first).
-              </span>
-              {entries.some(isRule) && (
-                <>
-                  <span className="code-heading">
-                    {"\n\n"}Team rules from earlier code reviews. They are
-                    binding: apply every rule that touches the code you write,
-                    even when the task does not repeat it.
-                  </span>
-                  {entries.filter(isRule).map((memory, index) => (
-                    <span className="recall-line" key={memory.id}>
-                      <b>R{index + 1}.</b> {memoryLine(memory)}
-                    </span>
-                  ))}
-                </>
-              )}
-              {entries.some((memory) => !isRule(memory)) && (
-                <>
-                  <span className="code-heading">
-                    {"\n\n"}Notes from earlier agents (check them against the
-                    code before relying on them):
-                  </span>
-                  {entries
-                    .filter((memory) => !isRule(memory))
-                    .map((memory, index) => (
-                      <span className="recall-line" key={memory.id}>
-                        <b>{index + 1}.</b> {memoryLine(memory)}
-                      </span>
-                    ))}
-                </>
-              )}
-            </>
-          )}
-        </pre>
-      </div>
-      <div className="recall-footer">
-        <span>
-          Real ledger entries. Reconstructed CLI format.
-          <br />
-          Preview only; not a live Meko search.
-        </span>
-        {unique.length > entries.length || expanded ? (
-          <button
-            onClick={() => setExpanded(!expanded)}
-            aria-expanded={expanded}
-          >
-            {expanded ? "Show less" : `All ${unique.length} unique entries`}
-            <ChevronDown size={15} className={expanded ? "rotated" : ""} />
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function HowItWorks({ memories }: { memories: Memory[] }) {
-  return (
-    <section
-      className="how-section section wrap"
-      id="how-it-works"
-      aria-labelledby="how-title"
-    >
-      <div className="how-copy">
-        <h2 id="how-title">
-          The work resets.
-          <br />
-          The knowledge stays.
-        </h2>
-        <p className="section-intro">
-          A fresh session should not mean a fresh start. Baton makes the handoff
-          automatic.
-        </p>
-        <ol className="workflow">
-          <li>
-            <span>1</span>
-            <div>
-              <h3>Recall before the task</h3>
-              <p>
-                A Claude Code hook or <code>baton exec</code> puts relevant team
-                knowledge in the prompt.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <h3>Leave a note after</h3>
-              <p>
-                The agent saves what it learned to Meko. Gotchas, decisions, and
-                the reason behind them.
-              </p>
-            </div>
-          </li>
-          <li>
-            <span>3</span>
-            <div>
-              <h3>Make the review stick</h3>
-              <p>
-                Reviewer comments become binding team rules. The next agent
-                reads them before writing code.
-              </p>
-            </div>
-          </li>
-        </ol>
-        <a className="inline-link" href="#memory">
-          Meet the shared memory <ArrowRight size={17} />
-        </a>
-      </div>
-      <RecallPreview memories={memories} />
     </section>
   );
 }
@@ -511,6 +294,10 @@ type ChartRow = {
 function LearningChart({ report }: { report: Report }) {
   const [metric, setMetric] = useState("total");
   const chartId = useId();
+  const chartRef = useRef<HTMLDivElement>(null);
+  const seen = useInView(chartRef, { once: true, amount: 0.25 });
+  const reduce = useReducedMotion();
+  const revealId = `curve-${chartId.replace(/:/g, "")}`;
   const data = useMemo(() => {
     const rows = new Map<number, ChartRow>();
     for (const condition of ["baseline", "meko"] as const) {
@@ -531,7 +318,7 @@ function LearningChart({ report }: { report: Report }) {
     return [...rows.values()].sort((a, b) => a.n - b.n);
   }, [report, metric]);
   return (
-    <div className="chart-panel">
+    <div className="chart-panel" ref={chartRef}>
       <div className="chart-heading">
         <div>
           <h3 id={chartId}>Does the next run get easier?</h3>
@@ -575,6 +362,23 @@ function LearningChart({ report }: { report: Report }) {
                 margin={{ top: 20, right: 24, bottom: 8, left: 8 }}
                 accessibilityLayer
               >
+                <defs>
+                  <clipPath id={revealId}>
+                    <motion.rect
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height="100%"
+                      initial={false}
+                      animate={{ scaleX: seen || reduce ? 1 : 0 }}
+                      style={{ originX: 0 }}
+                      transition={{
+                        duration: reduce ? 0 : 1.3,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                    />
+                  </clipPath>
+                </defs>
                 <CartesianGrid
                   vertical={false}
                   stroke="#dce3dc"
@@ -632,6 +436,7 @@ function LearningChart({ report }: { report: Report }) {
                   strokeDasharray="6 5"
                   dot={{ r: 5, fill: "#f6f8f3", strokeWidth: 2 }}
                   activeDot={{ r: 7 }}
+                  clipPath={`url(#${revealId})`}
                   isAnimationActive={false}
                   connectNulls={false}
                 />
@@ -648,6 +453,7 @@ function LearningChart({ report }: { report: Report }) {
                     stroke: "#fff",
                   }}
                   activeDot={{ r: 7 }}
+                  clipPath={`url(#${revealId})`}
                   isAnimationActive={false}
                   connectNulls={false}
                 />
@@ -671,7 +477,7 @@ function LearningChart({ report }: { report: Report }) {
                   {condition === "meko" ? "With Meko" : "Without memory"}
                 </span>
                 <div className="outcome-cells">
-                  {data.map((row) => {
+                  {data.map((row, index) => {
                     const point = row[`${condition}Point`],
                       rate = point?.passRate;
                     return (
@@ -680,6 +486,17 @@ function LearningChart({ report }: { report: Report }) {
                         key={row.n}
                         title={`Run ${row.n}: ${rate == null ? "no data" : `${pct(rate)} passed across ${fmt(point?.runs)} runs`}`}
                       >
+                        <motion.i
+                          className="outcome-fill"
+                          aria-hidden="true"
+                          initial={false}
+                          animate={{ scaleX: seen || reduce ? 1 : 0 }}
+                          style={{ originX: 0 }}
+                          transition={{
+                            duration: reduce ? 0 : 0.4,
+                            delay: reduce ? 0 : Math.min(index * 0.16, 1.4),
+                          }}
+                        />
                         <span>{rate == null ? "N/A" : pct(rate)}</span>
                         <small>Run {row.n}</small>
                       </div>
@@ -754,7 +571,9 @@ function TaskTable({ report }: { report: Report }) {
           Without memory <ArrowRight size={13} /> With Meko
         </span>
       </div>
-      <p className="scroll-hint">Scroll to compare every metric <ArrowRight size={13} /></p>
+      <p className="scroll-hint">
+        Scroll to compare every metric <ArrowRight size={13} />
+      </p>
       <div
         className="table-scroll"
         role="region"
@@ -866,7 +685,7 @@ function Comparison({
   );
 }
 
-function Results({ report }: { report?: Report }) {
+function Results({ report, failed }: { report?: Report; failed: boolean }) {
   return (
     <section
       className="results-section section"
@@ -890,54 +709,66 @@ function Results({ report }: { report?: Report }) {
           <div className="method-note">
             <span className="status-dot" />
             <p>
-              <strong>A small pilot, in the open</strong>The planned campaign
-              runs each ticket ten times per condition. These are the recorded
-              runs so far. Reviewer comments come from fixed acceptance checks,
-              not a human reviewer.
+              <strong>Recorded runs, in the open</strong>Pass rates pool the
+              recorded runs. Medians summarize each condition. Reviewer comments
+              come from fixed acceptance checks, not a human reviewer.
             </p>
           </div>
         </div>
-        {report ? (
-          <>
-            <LearningChart report={report} />
-            <TaskTable report={report} />
-            <div className="recall-stats">
-              <p>
-                <strong>{pct(report.conditions.meko.recallHitRate)}</strong>
-                <span>of Meko runs recalled a memory</span>
+        <div className="evidence-content">
+          {report ? (
+            <>
+              <LearningChart report={report} />
+              <TaskTable report={report} />
+              <div className="recall-stats">
+                <p>
+                  <strong>
+                    <AnimatedNumber
+                      value={
+                        report.conditions.meko.recallHitRate == null
+                          ? null
+                          : report.conditions.meko.recallHitRate * 100
+                      }
+                      suffix="%"
+                    />
+                  </strong>
+                  <span>of Meko runs recalled a memory</span>
+                </p>
+                <p>
+                  <strong>
+                    <AnimatedNumber
+                      value={report.conditions.meko.recallMemories.median}
+                    />
+                  </strong>
+                  <span>memories per recall, median</span>
+                </p>
+                <p>
+                  <strong>
+                    <AnimatedNumber
+                      value={report.conditions.meko.recallTokens.median}
+                    />
+                  </strong>
+                  <span>tokens in the recall, median</span>
+                </p>
+                <p>
+                  <strong>
+                    {dollars(report.conditions.baseline.costUsd.median)}{" "}
+                    <ArrowRight size={14} />{" "}
+                    {dollars(report.conditions.meko.costUsd.median)}
+                  </strong>
+                  <span>reported cost per run, median</span>
+                </p>
+              </div>
+              <p className="data-note">
+                Headline savings compare medians; pass rate uses percentage
+                points. Cost is reported by Claude only. Cached tokens are
+                included in total tokens. No missing values are treated as zero.
               </p>
-              <p>
-                <strong>
-                  {fmt(report.conditions.meko.recallMemories.median)}
-                </strong>
-                <span>memories per recall, median</span>
-              </p>
-              <p>
-                <strong>
-                  {fmt(report.conditions.meko.recallTokens.median)}
-                </strong>
-                <span>tokens in the recall, median</span>
-              </p>
-              <p>
-                <strong>
-                  {dollars(report.conditions.baseline.costUsd.median)}{" "}
-                  <ArrowRight size={14} />{" "}
-                  {dollars(report.conditions.meko.costUsd.median)}
-                </strong>
-                <span>reported cost per run, median</span>
-              </p>
-            </div>
-            <p className="data-note">
-              Headline savings compare medians; pass rate uses percentage
-              points. Cost is reported by Claude only. Cached tokens are
-              included in total tokens. No missing values are treated as zero.
-            </p>
-          </>
-        ) : (
-          <p className="empty-state">
-            The benchmark appears here when the report is available.
-          </p>
-        )}
+            </>
+          ) : (
+            <EvidenceSkeleton failed={failed} />
+          )}
+        </div>
       </div>
     </section>
   );
@@ -946,10 +777,13 @@ function Results({ report }: { report?: Report }) {
 function MemoryLedger({
   memories,
   loading,
+  failed,
 }: {
   memories: Memory[];
   loading: boolean;
+  failed: boolean;
 }) {
+  const reduce = useReducedMotion();
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(5);
@@ -1029,89 +863,135 @@ function MemoryLedger({
       <div className="ledger-count" role="status">
         {loading
           ? "Loading memories…"
-          : `${filtered.length} ${filtered.length === 1 ? "memory" : "memories"}${query ? ` matching “${query}”` : ""} · newest first`}
+          : failed
+            ? "Memory ledger unavailable"
+            : `${filtered.length} ${filtered.length === 1 ? "memory" : "memories"}${query ? ` matching “${query}”` : ""} · newest first`}
       </div>
-      <div className="ledger-list">
-        {filtered.slice(0, limit).map((memory) => (
-          <article className="memory-row" key={memory.id}>
-            <div className="memory-author">
-              <span className={`author-badge ${author(memory.agent)}`}>
-                {authorName(memory.agent)}
-              </span>
-              <span>
-                {isRule(memory)
-                  ? "Binding review rule"
-                  : /^\[gotcha\]/i.test(memory.text)
-                    ? "Gotcha"
-                    : "Agent note"}
-              </span>
-            </div>
-            <div className="memory-body">
-              <p>
-                <RichText
-                  text={memory.text.replace(
-                    /^\[(?:review|gotcha|decision|convention)\]\s*/i,
-                    "",
-                  )}
-                />
-              </p>
-              {memory.files.length > 0 && (
-                <div className="memory-files">
-                  {memory.files.map((file) => (
-                    <code key={file}>{file}</code>
-                  ))}
-                </div>
-              )}
-              <span
-                className="memory-id"
-                title={
-                  memory.conversationId
-                    ? `Conversation ${memory.conversationId}`
-                    : undefined
-                }
-              >
-                #{memory.id.slice(0, 8)}
-              </span>
-            </div>
-            <MemoryTime value={memory.createdAt} />
-          </article>
-        ))}
-      </div>
+      <motion.div
+        className="ledger-list"
+        layout={!reduce}
+        aria-busy={loading}
+        data-reserve={
+          loading ||
+          (filter === "all" && !query && !failed && memories.length > 0)
+        }
+      >
+        {loading && (
+          <div className="ledger-skeleton" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div className="memory-skeleton" key={index}>
+                <span className="skeleton" />
+                <div className="skeleton" />
+              </div>
+            ))}
+          </div>
+        )}
+        <AnimatePresence initial={false} mode="popLayout">
+          {filtered.slice(0, limit).map((memory, index) => (
+            <motion.article
+              className="memory-row"
+              key={memory.id}
+              layout={reduce ? false : "position"}
+              initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                duration: reduce ? 0 : 0.24,
+                delay: reduce ? 0 : Math.min(index * 0.03, 0.12),
+                layout: { duration: reduce ? 0 : 0.3 },
+              }}
+            >
+              <div className="memory-author">
+                <span className={`author-badge ${author(memory.agent)}`}>
+                  {authorName(memory.agent)}
+                </span>
+                <span>
+                  {isRule(memory)
+                    ? "Binding review rule"
+                    : /^\[gotcha\]/i.test(memory.text)
+                      ? "Gotcha"
+                      : "Agent note"}
+                </span>
+              </div>
+              <div className="memory-body">
+                <p>
+                  <RichText
+                    text={memory.text.replace(
+                      /^\[(?:review|gotcha|decision|convention)\]\s*/i,
+                      "",
+                    )}
+                  />
+                </p>
+                {memory.files.length > 0 && (
+                  <div className="memory-files">
+                    {memory.files.map((file) => (
+                      <code key={file}>{file}</code>
+                    ))}
+                  </div>
+                )}
+                <span
+                  className="memory-id"
+                  title={
+                    memory.conversationId
+                      ? `Conversation ${memory.conversationId}`
+                      : undefined
+                  }
+                >
+                  #{memory.id.slice(0, 8)}
+                </span>
+              </div>
+              <MemoryTime value={memory.createdAt} />
+            </motion.article>
+          ))}
+        </AnimatePresence>
+      </motion.div>
       {!loading && !filtered.length && (
         <div className="empty-state">
           <Search size={23} />
           <h3>
-            {query
-              ? "No matching memories"
-              : `No ${filter === "all" ? "" : `${labels[filter]} `}memories yet`}
+            {failed
+              ? "Memory ledger unavailable"
+              : query
+                ? "No matching memories"
+                : `No ${filter === "all" ? "" : `${labels[filter]} `}memories yet`}
           </h3>
           <p>
-            {query
-              ? "Try another phrase or clear the filters."
-              : "This snapshot has no notes from this author. The next handoff can change that."}
+            {failed
+              ? "Use Try again above to reload the memory ledger."
+              : query
+                ? "Try another phrase or clear the filters."
+                : "This snapshot has no notes from this author. The next handoff can change that."}
           </p>
           <button
             className="inline-link"
             onClick={() => {
+              if (failed)
+                document
+                  .querySelector(".resource-errors")
+                  ?.scrollIntoView({ behavior: "instant" });
               setQuery("");
               setFilter("all");
             }}
           >
-            Show every memory <ArrowRight size={16} />
+            {failed ? "Back to retry" : "Show every memory"}{" "}
+            <ArrowRight size={16} />
           </button>
         </div>
       )}
-      {filtered.length > 5 && (
+      {(loading || filtered.length > 5) && (
         <button
           className="show-more"
+          disabled={loading}
           onClick={() =>
             setLimit(limit >= filtered.length ? 5 : filtered.length)
           }
           aria-expanded={limit >= filtered.length}
         >
-          {limit >= filtered.length
-            ? "Show fewer memories"
-            : `Show all ${filtered.length} memories`}
+          {loading
+            ? "Loading memories"
+            : limit >= filtered.length
+              ? "Show fewer memories"
+              : `Show all ${filtered.length} memories`}
           <ChevronDown
             size={16}
             className={limit >= filtered.length ? "rotated" : ""}
@@ -1241,7 +1121,7 @@ export default function App() {
   }, [repoNotice]);
   const repository = () => setRepoNotice(true);
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -1263,8 +1143,14 @@ export default function App() {
           </a>
         </header>
       </div>
-      <main id="main">
-        <Hero report={report.data} memories={memories.data ?? []} />
+      <main id="main" tabIndex={-1}>
+        <Hero
+          report={report.data}
+          memories={memories.data ?? []}
+          loading={!memories.data && !memories.error}
+          memoryFailed={!!memories.error}
+          reportFailed={!!report.error}
+        />
         <div className="resource-errors wrap">
           {report.error && (
             <ErrorMessage
@@ -1281,11 +1167,16 @@ export default function App() {
             />
           )}
         </div>
-        <HowItWorks memories={memories.data ?? []} />
-        <Results report={report.data} />
+        <HowItWorks
+          memories={memories.data ?? []}
+          loading={!memories.data && !memories.error}
+          failed={!!memories.error}
+        />
+        <Results report={report.data} failed={!!report.error} />
         <MemoryLedger
           memories={memories.data ?? []}
           loading={!memories.data && !memories.error}
+          failed={!!memories.error}
         />
         <TryIt onRepository={repository} />
       </main>
@@ -1331,6 +1222,6 @@ export default function App() {
           </button>
         </div>
       )}
-    </>
+    </MotionConfig>
   );
 }
