@@ -16,7 +16,7 @@ describe("init", () => {
     const { ctx, fake, dir, out } = makeCtx();
     await runInit(ctx, { name: "shelfwise" });
 
-    expect(fake.named("datapack_create")).toEqual([{ name: "datapack_create", args: { name: "shelfwise" } }]);
+    expect(fake.named("datapack_create")).toMatchObject([{ name: "datapack_create", args: { name: "shelfwise", conversation_id: expect.any(String) } }]);
     expect(JSON.parse(readFileSync(join(dir, ".baton.json"), "utf8"))).toEqual({ datapackId: DATAPACK_ID, name: "shelfwise" });
     for (const file of ["AGENTS.md", "CLAUDE.md"]) {
       const content = readFileSync(join(dir, file), "utf8");

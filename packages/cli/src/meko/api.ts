@@ -43,8 +43,10 @@ export class MekoApi {
     return this.conversationId;
   }
 
-  async createDatapack(name: string): Promise<string> {
-    const result = await this.client.callTool("datapack_create", { name });
+  async createDatapack(name: string, agentId = "baton"): Promise<string> {
+    // The schema marks only `name` as required, but the live server also demands a conversation.
+    const conversationId = await this.conversation(agentId, `baton init: ${name}`);
+    const result = await this.client.callTool("datapack_create", { name, conversation_id: conversationId });
     const id = extractDatapackId(result);
     if (!id) {
       throw new CliError("Meko created a datapack but the response had no id Baton could find. Re-run with --debug to see the raw shape.");
@@ -82,9 +84,11 @@ export class MekoApi {
     return this.client.callTool("memory_get_all", call);
   }
 
-  async memoryPromote(agentId: string, memoryIds: string[]): Promise<unknown> {
+  async memoryPromote(agentId: string, memoryIds: string[], datapackId?: string): Promise<unknown> {
     const conversationId = await this.conversation(agentId, "baton promote");
-    return this.client.callTool("memory_promote", { conversation_id: conversationId, memory_ids: memoryIds });
+    const call: Record<string, unknown> = { conversation_id: conversationId, memory_ids: memoryIds };
+    if (datapackId) call.datapack_id = datapackId;
+    return this.client.callTool("memory_promote", call);
   }
 
   close(): Promise<void> {

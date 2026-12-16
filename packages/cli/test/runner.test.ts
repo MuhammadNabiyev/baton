@@ -139,7 +139,7 @@ describe("runBench with a fake agent", () => {
       spawnAgent: fakeAgent(seen, true),
       now: () => new Date(2026, 11, 20, 10, 0, 0),
     });
-    expect(fake.named("datapack_create")[0]?.args).toEqual({ name: "baton-bench-fresh" });
+    expect(fake.named("datapack_create")[0]?.args).toMatchObject({ name: "baton-bench-fresh", conversation_id: expect.any(String) });
     expect(result?.datapackId).toBe(DATAPACK_ID);
 
     const noKey = makeCtx({ env: {} });
