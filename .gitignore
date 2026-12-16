@@ -7,3 +7,14 @@ bench/tmp/
 *.tsbuildinfo
 fixture/shelfwise/data/catalog.json
 bench/results/raw/
+
+# local agent tooling (graft, impeccable), not part of Baton
+/AGENTS.md
+/CLAUDE.md
+/.mcp.json
+/.claude/
+/.ignore
+/PRODUCT.md
+dashboard/artifacts/
+dashboard/tsconfig.tsbuildinfo
+bench/results/logs/

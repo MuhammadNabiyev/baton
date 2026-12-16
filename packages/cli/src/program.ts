@@ -176,8 +176,12 @@ export function buildProgram(deps: CliDeps): BuiltProgram {
     .option("--agent-arg <arg>", "extra argument for the agent command, repeatable", collect, [])
     .option("--tmp <dir>", "where temporary workspaces go (default: the OS temp folder)")
     .option("--repo <dir>", "path to the baton repo (default: found from the current folder)")
+    .option("--first-run <n>", "number of the first run (to continue an experiment)", positiveInt, 1)
+    .option("--no-wait-on-limit", "stop instead of waiting when the agent reports a usage limit")
     .action(
       async (options: {
+        firstRun: number;
+        waitOnLimit: boolean;
         agent: "codex" | "claude" | "alternate";
         condition: "baseline" | "meko";
         task: string;
@@ -211,6 +215,8 @@ export function buildProgram(deps: CliDeps): BuiltProgram {
             claudeFormat: options.claudeFormat,
             agentArgs: options.agentArg,
             tmpRoot: options.tmp ? resolve(deps.cwd, options.tmp) : undefined,
+            firstRun: options.firstRun,
+            waitOnLimit: options.waitOnLimit,
           },
           deps.bench ?? defaultBenchDeps,
         );
@@ -224,10 +230,12 @@ export function buildProgram(deps: CliDeps): BuiltProgram {
     .option("--json <file>", "where to write the JSON (default: <results>/report.json)")
     .option("--md <file>", "where to write the markdown (default: <results>/report.md)")
     .option("--repo <dir>", "path to the baton repo")
-    .action((options: { from?: string; json?: string; md?: string; repo?: string }) => {
+    .option("--experiment <labels>", "only rows with these experiment labels (comma list)")
+    .action((options: { from?: string; json?: string; md?: string; repo?: string; experiment?: string }) => {
       const paths = locateRepo(options.repo, deps.cwd);
       const source = options.from ? resolve(deps.cwd, options.from) : paths.resultsDir;
-      const rows = loadResults(source);
+      const wanted = options.experiment?.split(",").map((label) => label.trim()).filter(Boolean);
+      const rows = loadResults(source).filter((row) => !wanted || wanted.includes(String(row.experiment)));
       if (rows.length === 0) throw new CliError(`No results found in ${source}. Run \`baton bench run\` first.`);
       const report = buildReport(rows);
       const markdown = renderMarkdown(report);

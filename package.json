@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
-  "workspaces": ["packages/cli", "fixture/shelfwise"],
+  "workspaces": ["packages/cli", "fixture/shelfwise", "dashboard"],
   "scripts": {
     "build": "npm run build -w packages/cli",
     "typecheck": "npm run typecheck -w packages/cli && npm run typecheck -w fixture/shelfwise",

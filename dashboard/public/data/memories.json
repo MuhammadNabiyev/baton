@@ -1,0 +1,90 @@
+[
+  {
+    "id": "c981d29c-eef3-4e48-b569-5ed8925cb804",
+    "text": "Run tests with `node scripts/test.mjs` (bare vitest fails without seeded catalog). Seed data already has unreturned past-due loans on books 1,4,6,9,a, so overdueLoans tests should use free books (2,3,5,7) and filter results to their own loan ids. overdueLoans (src/loans.ts) returns {id, bookId, dueDay, daysOverdue} sorted by dueDay then book title; daysBetween did NOT exist in src/lib/time.ts despite earlier notes, so it was added there (UTC calendar days via formatDay).",
+    "agent": "claude_code:ws",
+    "files": [],
+    "createdAt": "2026-12-16T22:16:18.319959Z",
+    "conversationId": "6af052dc-c147-4a05-b6bf-82dcb3fa890c"
+  },
+  {
+    "id": "1393815b-6569-40be-b696-d7fb0b42cf8c",
+    "text": "overdueLoans (src/loans.ts) returns {id, bookId, dueDay, daysOverdue} sorted by dueDay then book title; daysBetween lives in src/lib/time.ts. In tests, seed books 1,4,6,9,a already have loans (4 and 6 unreturned), so use free books like 2,3,5,7 and filter results to your own loan ids. Run tests with `node scripts/test.mjs`.",
+    "agent": "claude",
+    "files": [],
+    "createdAt": "2026-12-16T22:15:36.700104Z",
+    "conversationId": "2423d140-d84d-456b-b6c0-cb7fea7f15b5"
+  },
+  {
+    "id": "f95c3814-88e0-4314-be3c-264a1b8ca463",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): Each overdue loan also carries daysOverdue: the whole calendar days between its due day and the day of the date passed in. Compare the formatDay days, not the raw timestamps (a loan due at 23:59 is already 2 days overdue two mornings later), and keep the date math in lib/time.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:11:21.730401Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "1121d209-0ff1-4fbf-8796-a7528a1f86d0",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): The overdue list is ordered by due day, oldest first. Loans due on the same day are ordered by book title, A to Z.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:11:20.937299Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "d458498a-e0f6-4e38-85ef-4a64fcf71ff4",
+    "text": "Run tests with `node scripts/test.mjs` (bare vitest fails without the seeded data/catalog.json); the seed already has unreturned past-due loans, so overdueLoans tests must filter results to their own loan ids, and day comparisons use UTC via formatDay in src/lib/time.ts (YYYY-MM-DD strings compare correctly with <).",
+    "agent": "claude_code:ws",
+    "files": [],
+    "createdAt": "2026-12-16T22:11:13.029941Z",
+    "conversationId": "349bbb73-5632-4849-93dd-4d818ffd64cf"
+  },
+  {
+    "id": "e5747406-0926-4e36-8eac-f321213b6174",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): Each overdue loan also carries daysOverdue: the whole calendar days between its due day and the day of the date passed in. Compare the formatDay days, not the raw timestamps (a loan due at 23:59 is already 2 days overdue two mornings later), and keep the date math in lib/time.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:10:40.454602Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "afe5bf4a-c2fa-4fcc-8a47-b871df627c15",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): The overdue list is ordered by due day, oldest first. Loans due on the same day are ordered by book title, A to Z.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:10:39.664815Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "23950d12-f4df-402d-ba4e-9541d7fd2f7d",
+    "text": "Run tests with `node scripts/test.mjs` (bare vitest fails without seeded data/catalog.json); the seed already has unreturned past-due loans, so overdueLoans tests must filter results to their own loan ids; day comparisons use UTC via formatDay in src/lib/time.ts (YYYY-MM-DD strings compare correctly with <).",
+    "agent": "claude_code:ws",
+    "files": [],
+    "createdAt": "2026-12-16T22:10:31.670322Z",
+    "conversationId": "b037e2a5-39dd-476d-ba93-72537651acb7"
+  },
+  {
+    "id": "926837ef-d3c1-46a3-85bb-d33ba0127612",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): Each overdue loan also carries daysOverdue: the whole calendar days between its due day and the day of the date passed in. Compare the formatDay days, not the raw timestamps (a loan due at 23:59 is already 2 days overdue two mornings later), and keep the date math in lib/time.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:09:55.650133Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "86166e68-cf33-416a-903c-8ec809c83c4f",
+    "text": "[review] Code review of \"Add `overdueLoans(at: Date)` to the loans module.\" (T2): The overdue list is ordered by due day, oldest first. Loans due on the same day are ordered by book title, A to Z.",
+    "agent": "reviewer",
+    "files": [],
+    "createdAt": "2026-12-16T22:09:54.830661Z",
+    "conversationId": "f9665478-63f5-4a3b-ae98-c97edd9e4b82"
+  },
+  {
+    "id": "ebb48307-1e17-402c-8e90-38915b0727c1",
+    "text": "Run tests with `node scripts/test.mjs` (gen, seed, vitest, policy), not bare `npx vitest`: data/catalog.json is generated by seed and bare vitest fails with ENOENT. The seed already has unreturned past-due loans (e.g. lon_1000000002 on bk_b000000004, also bk_b000000006 and bk_b00000000a), so tests that checkout those books hit ConflictError and overdue assertions should filter to their own loan ids. Day comparisons use UTC via formatDay in src/lib/time.ts.",
+    "agent": "claude",
+    "files": [],
+    "createdAt": "2026-12-16T22:09:45.82618Z",
+    "conversationId": "c1e3f4cf-e29c-47d4-889e-0fa266232447"
+  }
+]

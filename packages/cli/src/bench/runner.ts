@@ -26,6 +26,10 @@ export interface BenchRunOptions {
   dryRun: boolean;
   keep: boolean;
   timeoutMin: number;
+  /** Number given to the first run, so an interrupted experiment can be continued. Default 1. */
+  firstRun?: number;
+  /** When the agent says its usage limit is reached: wait for the reset and retry (default), or stop. */
+  waitOnLimit?: boolean;
   datapack?: string;
   experiment?: string;
   claudeFormat: ClaudeFormat;
@@ -37,7 +41,33 @@ export interface BenchRunOptions {
 
 export interface BenchDeps {
   spawnAgent: SpawnAgentFn;
+  sleep?: (ms: number) => Promise<void>;
   now: () => Date;
+}
+
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+const LIMIT_PATTERN = /(hit your [^\n"]*limit|usage limit|rate limit reached|quota exceeded)[^\n"]*/i;
+
+/** Detects "You've hit your 5-hour limit, resets 2:40am" style messages and how long to wait for the reset. */
+export function usageLimit(outcome: Pick<AgentOutcome, "stdout" | "stderr">, now = new Date()): { message: string; waitMs: number } | null {
+  // Only the tail: the agent's own final message, not file contents it may have read during the run.
+  const text = `${outcome.stdout.slice(-2500)}\n${outcome.stderr.slice(-2500)}`;
+  const match = LIMIT_PATTERN.exec(text);
+  if (!match) return null;
+  const message = match[0].replace(/\\u[0-9a-f]{4}/gi, " ").slice(0, 160);
+  const reset = /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(match[0]);
+  let waitMs = 30 * 60_000;
+  if (reset) {
+    let hour = Number(reset[1]) % 12;
+    if (!reset[3]) hour = Number(reset[1]);
+    else if (reset[3].toLowerCase() === "pm") hour += 12;
+    const at = new Date(now);
+    at.setHours(hour, Number(reset[2] ?? 0), 0, 0);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+    waitMs = at.getTime() - now.getTime() + 3 * 60_000;
+  }
+  return { message, waitMs: Math.min(Math.max(waitMs, 60_000), 6 * 60 * 60_000) };
 }
 
 export const defaultBenchDeps: BenchDeps = { spawnAgent, now: () => new Date() };
@@ -53,9 +83,9 @@ export interface PlannedRun {
  * Round-robin over tasks, run by run, so memory written by round n is there for round n + 1.
  * In "alternate" mode the agent flips with every step, and also from one round to the next for the same task.
  */
-export function planRuns(tasks: Task[], runs: number, agent: AgentName | "alternate"): PlannedRun[] {
+export function planRuns(tasks: Task[], runs: number, agent: AgentName | "alternate", firstRun = 1): PlannedRun[] {
   const plan: PlannedRun[] = [];
-  for (let run = 1; run <= runs; run += 1) {
+  for (let run = firstRun; run < firstRun + runs; run += 1) {
     tasks.forEach((task, index) => {
       const chosen: AgentName = agent === "alternate" ? ((run - 1 + index) % 2 === 0 ? "claude" : "codex") : agent;
       plan.push({ seq: plan.length + 1, agent: chosen, task, run });
@@ -135,7 +165,7 @@ export function readHookLog(file: string): RecallRecord {
 export async function runBench(ctx: Ctx, paths: RepoPaths, options: BenchRunOptions, deps: BenchDeps = defaultBenchDeps): Promise<RunResult[]> {
   if (!Number.isInteger(options.runs) || options.runs < 1) throw new CliError("--runs must be a positive integer.");
   const tasks = resolveTaskIds(paths, options.task).map((id) => loadTask(paths, id));
-  const plan = planRuns(tasks, options.runs, options.agent);
+  const plan = planRuns(tasks, options.runs, options.agent, options.firstRun ?? 1);
   const experiment = options.experiment ?? experimentName(deps.now());
   const tmpRoot = options.tmpRoot ?? join(tmpdir(), "baton-bench");
   const modelFor = (agent: AgentName): string | null => options.model ?? (agent === "codex" ? DEFAULT_CODEX_MODEL : null);
@@ -219,7 +249,23 @@ export async function runBench(ctx: Ctx, paths: RepoPaths, options: BenchRunOpti
     if (claudeHook) extraFiles[SETTINGS_FILE] = mergeHookSettings(undefined, hookCommand);
     createWorkspace({ fixtureDir: paths.fixtureDir, destDir: workDir, nodeModulesDir: paths.nodeModulesDir, extraFiles });
 
-    const outcome: AgentOutcome = await deps.spawnAgent(command, options.timeoutMin * 60_000);
+    let outcome: AgentOutcome = await deps.spawnAgent(command, options.timeoutMin * 60_000);
+    // A usage limit is not a result. Never grade it, never let the reviewer learn from it: wait and retry, or stop.
+    for (let limit = usageLimit(outcome); limit; limit = usageLimit(outcome)) {
+      if (options.waitOnLimit === false) {
+        ctx.err(`  ${item.agent} hit its usage limit (${limit.message}). Stopped; continue later with --first-run ${item.run}.`);
+        removeWorkspace(workDir);
+        rmSync(runDir, { recursive: true, force: true });
+        ctx.out(`Appended ${results.length} result(s) to ${resultsFile}`);
+        return results;
+      }
+      ctx.err(`  ${item.agent} hit its usage limit (${limit.message}). Waiting ${Math.round(limit.waitMs / 60_000)} min, then retrying this run.`);
+      await (deps.sleep ?? sleep)(limit.waitMs);
+      removeWorkspace(workDir);
+      rmSync(runDir, { recursive: true, force: true });
+      createWorkspace({ fixtureDir: paths.fixtureDir, destDir: workDir, nodeModulesDir: paths.nodeModulesDir, extraFiles });
+      outcome = await deps.spawnAgent(command, options.timeoutMin * 60_000);
+    }
     const usage = item.agent === "codex" ? parseCodexJsonl(outcome.stdout) : parseClaudeOutput(outcome.stdout);
     if (claudeHook) recall = readHookLog(hookLog);
 
