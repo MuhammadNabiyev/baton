@@ -1,15 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  GitBranch,
-  ChevronDown,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -29,26 +20,13 @@ import {
   parseMemories,
   parseReport,
   pct,
+  recallBlock,
   seconds,
   tasks,
 } from "./model";
-import type { CurvePoint, Memory, Pair, Report } from "./model";
+import type { Memory, Report, Summary } from "./model";
+import { CopyButton, excerpt, Handoff, RichText } from "./Experience";
 import { REPOSITORY_URL } from "./config";
-import {
-  AnimatePresence,
-  motion,
-  MotionConfig,
-  useInView,
-  useReducedMotion,
-} from "motion/react";
-import {
-  AnimatedNumber,
-  CopyButton,
-  EvidenceSkeleton,
-  Handoff,
-  HowItWorks,
-  RichText,
-} from "./Experience";
 
 function useData<T>(filename: string, parse: (data: unknown) => T) {
   const [data, setData] = useState<T>();
@@ -71,13 +49,12 @@ function useData<T>(filename: string, parse: (data: unknown) => T) {
       });
     return () => controller.abort();
   }, [filename, parse, attempt]);
-  return { data, error, retry: () => setAttempt((value) => value + 1) };
+  return { data, error, retry: () => setAttempt((v) => v + 1) };
 }
-
-function Mark({ small = false }: { small?: boolean }) {
+function Mark() {
   return (
     <svg
-      className={small ? "brand-mark small" : "brand-mark"}
+      className="brand-mark"
       viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
@@ -89,249 +66,218 @@ function Mark({ small = false }: { small?: boolean }) {
     </svg>
   );
 }
-function ErrorMessage({
-  name,
-  error,
-  retry,
+function SourceLink({
+  file,
+  children,
 }: {
-  name: string;
-  error: string;
-  retry: () => void;
+  file: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="error-message" role="alert">
-      <p>
-        Could not load {name}. <span>{error}</span>
-      </p>
-      <button onClick={retry}>
-        Try again <ArrowRight size={16} />
-      </button>
-    </div>
-  );
-}
-function Delta({
-  label,
-  value,
-  unit,
-  before,
-  after,
-  detail,
-}: {
-  label: string;
-  value: number | null | undefined;
-  unit: string;
-  before: string;
-  after: string;
-  detail: string;
-}) {
-  const missing = value == null;
-  return (
-    <div
-      className="delta"
-      aria-label={
-        missing
-          ? `${label}: unavailable`
-          : `${label}: ${fmt(Math.abs(value))}${unit === "pp" ? " percentage points" : "%"} ${unit === "pp" ? (value >= 0 ? "higher" : "lower") : value >= 0 ? "lower" : "higher"}`
-      }
+    <a
+      className="source-link"
+      href={`${import.meta.env.BASE_URL}data/${file}`}
+      target="_blank"
+      rel="noreferrer"
     >
-      <span className="delta-label">{label}</span>
-      <div className="delta-value">
-        {!missing &&
-          unit !== "pp" &&
-          value !== 0 &&
-          (value > 0 ? (
-            <ArrowDown size={29} strokeWidth={1.7} />
-          ) : (
-            <ArrowUpRight size={29} strokeWidth={1.7} />
-          ))}
-        <strong>
-          <AnimatedNumber
-            value={missing ? null : unit === "pp" ? value : Math.abs(value)}
-            signed={unit === "pp"}
-            suffix={unit === "pp" ? "" : "%"}
-          />
-        </strong>
-        {!missing && unit === "pp" && <span>pts</span>}
-      </div>
-      <p>
-        <span>{before}</span>
-        <ArrowRight size={14} />
-        <span>{after}</span>
-      </p>
-      <small>{detail}</small>
-    </div>
+      {children}
+      <ArrowUpRight size={15} />
+    </a>
   );
 }
+const agentsOf = (r: Report) =>
+  Object.keys(r.byAgent).map(authorName).join(", ") || "not recorded";
+const modelOf = (r: Report) => r.model || "not recorded in report.json";
 
 function Hero({
-  report,
   memories,
   loading,
-  memoryFailed,
-  reportFailed,
+  failed,
 }: {
-  report?: Report;
   memories: Memory[];
   loading: boolean;
-  memoryFailed: boolean;
-  reportFailed: boolean;
+  failed: boolean;
 }) {
-  const baseline = report?.conditions.baseline,
-    meko = report?.conditions.meko;
-  const cost = report?.savings.costUsdPct;
-  const costCopy =
-    cost == null
-      ? "Cost comparison unavailable."
-      : Math.abs(cost) < 2
-        ? `Cost barely moved: ${fmt(Math.abs(cost))}% ${cost >= 0 ? "lower" : "higher"}.`
-        : `Reported cost was ${fmt(Math.abs(cost))}% ${cost >= 0 ? "lower" : "higher"}.`;
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="wrap">
-        <div className="hero-content">
-          <div className="hero-copy">
-            <h1 id="hero-title">
-              Different agents.
-              <br />
-              <span>Shared knowledge.</span>
-            </h1>
+        <div className="hero-heading">
+          <h1 id="hero-title">
+            Baton puts saved review rules in the next prompt.
+          </h1>
+          <div className="hero-deck">
             <p>
-              One memory for Claude Code and Codex.
-              <br className="desktop-break" /> So the next agent starts where
-              the last one left off.
+              Baton saves agent notes and reviewer rules in a Meko datapack,
+              then recalls them before work begins.
             </p>
             <div className="hero-actions">
-              <a className="button accent" href="#results">
-                See the evidence <ArrowDown size={17} />
+              <a href="#try-it" className="button accent">
+                Setup commands
+                <ArrowUpRight size={17} />
               </a>
-              <a className="text-link" href="#how-it-works">
-                How Baton works <ArrowUpRight size={17} />
+              <a href="#results" className="text-link">
+                Inspect the benchmark
+                <ArrowDown size={17} />
               </a>
-            </div>
-            <div className="powered">
-              <span className="powered-dot" /> Built on Meko, the context engine
-              by Yugabyte
             </div>
           </div>
-          <Handoff
-            memories={memories}
-            loading={loading}
-            failed={memoryFailed}
-          />
         </div>
-        <div className="result-intro">
-          <span>
-            Recorded results{" "}
-            <span className="muted-on-dark">/ with Meko vs. without</span>
-          </span>
-          <a
-            href={`${import.meta.env.BASE_URL}data/report.json`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View source JSON <ArrowUpRight size={13} />
-          </a>
-        </div>
-        <div className="deltas" aria-busy={!report && !reportFailed}>
-          <Delta
-            label="Pass rate"
-            value={report?.savings.passRatePoints}
-            unit="pp"
-            before={pct(baseline?.passRate)}
-            after={pct(meko?.passRate)}
-            detail="percentage point change"
-          />
-          <Delta
-            label="Shell commands"
-            value={report?.savings.shellCommandsPct}
-            unit="%"
-            before={fmt(baseline?.shellCommands.median)}
-            after={fmt(meko?.shellCommands.median)}
-            detail="median commands per run"
-          />
-          <Delta
-            label="Wall time"
-            value={report?.savings.wallMsPct}
-            unit="%"
-            before={seconds(baseline?.wallMs.median)}
-            after={seconds(meko?.wallMs.median)}
-            detail="median time per run"
-          />
-          <Delta
-            label="Total tokens"
-            value={report?.savings.totalTokensPct}
-            unit="%"
-            before={compact(baseline?.totalTokens.median)}
-            after={compact(meko?.totalTokens.median)}
-            detail="median tokens, including cached"
-          />
-        </div>
-        <div className="pilot-note">
-          <span className="pilot-tag">Read with context</span>
-          <p>
-            {report
-              ? `${fmt(report.totalRuns)} recorded runs: ${fmt(baseline?.runs)} baseline, ${fmt(meko?.runs)} with Meko. `
-              : "Loading recorded runs. "}
-            {costCopy}{" "}
-            {report && baseline?.runs !== meko?.runs
-              ? "Unequal sample sizes. "
-              : ""}
-            Results describe this repo and these tickets.
-          </p>
-        </div>
+        <Handoff memories={memories} loading={loading} failed={failed} />
       </div>
     </section>
   );
 }
-
-type ChartRow = {
-  n: number;
-  baseline: number | null;
-  meko: number | null;
-  baselinePoint?: CurvePoint;
-  mekoPoint?: CurvePoint;
-};
-function LearningChart({ report }: { report: Report }) {
-  const [metric, setMetric] = useState("total");
-  const chartId = useId();
-  const chartRef = useRef<HTMLDivElement>(null);
-  const seen = useInView(chartRef, { once: true, amount: 0.25 });
-  const reduce = useReducedMotion();
-  const revealId = `curve-${chartId.replace(/:/g, "")}`;
-  const data = useMemo(() => {
-    const rows = new Map<number, ChartRow>();
-    for (const condition of ["baseline", "meko"] as const) {
-      for (const point of report.learningCurve[condition]) {
-        const row = rows.get(point.n) ?? {
-          n: point.n,
-          baseline: null,
-          meko: null,
-        };
-        row[condition] =
-          metric === "total"
-            ? point.medianTotalTokens
-            : point.medianUncachedTokens;
-        row[`${condition}Point`] = point;
-        rows.set(point.n, row);
-      }
-    }
-    return [...rows.values()].sort((a, b) => a.n - b.n);
-  }, [report, metric]);
+function Recall({
+  memories,
+  loading,
+  failed,
+}: {
+  memories: Memory[];
+  loading: boolean;
+  failed: boolean;
+}) {
+  const selected = [
+      memories.find(isRule),
+      memories.find((m) => !isRule(m)),
+    ].filter((m): m is Memory => !!m),
+    block = recallBlock(selected);
   return (
-    <div className="chart-panel" ref={chartRef}>
+    <section
+      className="recall-section wrap section"
+      id="how-it-works"
+      aria-labelledby="recall-title"
+    >
+      <div className="recall-explanation">
+        <h2 id="recall-title">Inside the recall block</h2>
+        <p>
+          Claude recorded the seeded-data test trap. The reviewer recorded the
+          calendar-day rule. Baton can include both before a new agent edits{" "}
+          <code>overdueLoans</code>.
+        </p>
+        <ol className="handoff-steps">
+          <li>
+            <strong>Recall</strong>
+            <span>The hook or wrapper fetches relevant entries.</span>
+          </li>
+          <li>
+            <strong>Work</strong>
+            <span>The agent checks the notes against the code.</span>
+          </li>
+          <li>
+            <strong>Save</strong>
+            <span>Agent notes and reviewer rules return to the datapack.</span>
+          </li>
+        </ol>
+        <p className="small-note">
+          This snapshot contains Claude Code notes and automated reviewer rules.
+          Codex and Cursor in the diagram show connection paths, not measured
+          runs.
+        </p>
+      </div>
+      <div className="recall-document">
+        <div className="document-toolbar">
+          <span>Prompt excerpt · memory ledger</span>
+          {!!selected.length && (
+            <CopyButton text={block} label="Copy recall preview" />
+          )}
+        </div>
+        <p className="document-context">
+          Baton recall: team knowledge for this repo
+        </p>
+        {selected.map((m) => (
+          <div className="recall-entry" key={m.id}>
+            <strong>
+              {isRule(m) ? "Binding reviewer rule" : "Earlier agent note"}
+            </strong>
+            <p>
+              <RichText text={excerpt(m)} />
+            </p>
+            <span>
+              {authorName(m.agent)} · {m.id.slice(0, 8)}
+            </span>
+          </div>
+        ))}
+        {!selected.length && (
+          <p className="empty-state">
+            {loading
+              ? "Loading recorded entries for the prompt preview…"
+              : failed
+                ? "The memory ledger could not be loaded. Use Try again above."
+                : "No recorded entries available for the prompt preview."}
+          </p>
+        )}
+        {!!selected.length && (
+          <details>
+            <summary>Read the CLI-formatted recall block</summary>
+            <pre tabIndex={0}>{block}</pre>
+          </details>
+        )}
+      </div>
+    </section>
+  );
+}
+function Scope({ report: r }: { report: Report }) {
+  return (
+    <p className="scope">
+      {fmt(r.totalRuns)} recorded runs: {fmt(r.conditions.baseline.runs)}{" "}
+      without memory, {fmt(r.conditions.meko.runs)} with Meko. Agent:{" "}
+      {agentsOf(r)}. Model identifier: {modelOf(r)}. Reviews use automated
+      acceptance checks.
+    </p>
+  );
+}
+
+function LearningChart({ report: r }: { report: Report }) {
+  const [metric, setMetric] = useState("total");
+  const data = useMemo(
+    () =>
+      [
+        ...new Set(
+          [...r.learningCurve.baseline, ...r.learningCurve.meko].map(
+            (p) => p.n,
+          ),
+        ),
+      ]
+        .sort((a, b) => a - b)
+        .map((n) => {
+          const b = r.learningCurve.baseline.find((p) => p.n === n),
+            m = r.learningCurve.meko.find((p) => p.n === n);
+          return {
+            n,
+            baseline:
+              metric === "total"
+                ? b?.medianTotalTokens
+                : b?.medianUncachedTokens,
+            meko:
+              metric === "total"
+                ? m?.medianTotalTokens
+                : m?.medianUncachedTokens,
+            baseRuns: b?.runs,
+            mekoRuns: m?.runs,
+            basePass: b?.passRate,
+            mekoPass: m?.passRate,
+          };
+        }),
+    [r, metric],
+  );
+  return (
+    <div className="chart-panel">
       <div className="chart-heading">
         <div>
-          <h3 id={chartId}>Does the next run get easier?</h3>
+          <h3>Token use across repeated runs</h3>
           <p>
-            Median {metric === "total" ? "total" : "uncached"} tokens by run
-            index
+            Median{" "}
+            {metric === "total"
+              ? "total tokens, including cache"
+              : "uncached input tokens"}{" "}
+            by run index
           </p>
         </div>
         <ToggleGroup.Root
           className="segmented"
           type="single"
           value={metric}
-          onValueChange={(value) => value && setMetric(value)}
+          onValueChange={(v) => v && setMetric(v)}
           aria-label="Token metric"
         >
           <ToggleGroup.Item value="total">Total tokens</ToggleGroup.Item>
@@ -340,11 +286,11 @@ function LearningChart({ report }: { report: Report }) {
       </div>
       <div className="chart-legend">
         <span>
-          <i className="legend-line baseline" />
+          <i className="baseline" />
           Without memory
         </span>
         <span>
-          <i className="legend-line" />
+          <i />
           With Meko
         </span>
       </div>
@@ -353,76 +299,48 @@ function LearningChart({ report }: { report: Report }) {
           <div
             className="chart"
             role="img"
-            aria-labelledby={chartId}
-            aria-describedby={`${chartId}-description`}
+            aria-label="Token medians by run index. Exact values and sample counts follow in the chart data table."
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data}
-                margin={{ top: 20, right: 24, bottom: 8, left: 8 }}
+                margin={{ top: 12, right: 12, bottom: 4, left: 0 }}
                 accessibilityLayer
               >
-                <defs>
-                  <clipPath id={revealId}>
-                    <motion.rect
-                      x="0"
-                      y="0"
-                      width="100%"
-                      height="100%"
-                      initial={false}
-                      animate={{ scaleX: seen || reduce ? 1 : 0 }}
-                      style={{ originX: 0 }}
-                      transition={{
-                        duration: reduce ? 0 : 1.3,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                    />
-                  </clipPath>
-                </defs>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="#dce3dc"
-                  strokeDasharray="3 5"
-                />
+                <CartesianGrid vertical={false} stroke="#d4ded3" />
                 <XAxis
                   dataKey="n"
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: "#52635b", fontSize: 12 }}
-                  tickMargin={12}
-                  tickFormatter={(value: number) => `Run ${value}`}
-                  padding={{ left: 18, right: 18 }}
+                  padding={{ left: 8, right: 8 }}
                 />
                 <YAxis
-                  tickFormatter={(value: number) => compact(value)}
+                  tickFormatter={(v: number) => compact(v)}
                   tickLine={false}
                   axisLine={false}
-                  width={52}
+                  width={50}
                   tick={{ fill: "#52635b", fontSize: 12 }}
                   domain={[0, "auto"]}
                 />
                 <Tooltip
-                  cursor={{ stroke: "#9aa99e", strokeDasharray: "3 3" }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
-                    const row = payload[0].payload as ChartRow;
+                    const p = payload[0].payload as (typeof data)[number];
                     return (
                       <div className="chart-tooltip">
-                        <strong>Run {label}</strong>
-                        {(["baseline", "meko"] as const).map((condition) => (
-                          <p key={condition}>
-                            <span>
-                              {condition === "meko"
-                                ? "With Meko"
-                                : "Without memory"}
-                            </span>
-                            <b>{fmt(row[condition], 0)} tokens</b>
-                            <small>
-                              {pct(row[`${condition}Point`]?.passRate)} passed ·{" "}
-                              {fmt(row[`${condition}Point`]?.runs)} runs
-                            </small>
-                          </p>
-                        ))}
+                        <strong>Run index {label}</strong>
+                        <p>
+                          Without memory: {fmt(p.baseline, 0)} tokens ·{" "}
+                          {fmt(p.baseRuns)} runs
+                        </p>
+                        <p>
+                          With Meko: {fmt(p.meko, 0)} tokens · {fmt(p.mekoRuns)}{" "}
+                          runs
+                        </p>
+                        <small>
+                          {agentsOf(r)}; model {modelOf(r)}
+                        </small>
                       </div>
                     );
                   }}
@@ -430,262 +348,117 @@ function LearningChart({ report }: { report: Report }) {
                 <Line
                   type="linear"
                   dataKey="baseline"
-                  name="Without memory"
-                  stroke="#78877f"
+                  stroke="#657a6c"
+                  strokeDasharray="5 5"
                   strokeWidth={2}
-                  strokeDasharray="6 5"
-                  dot={{ r: 5, fill: "#f6f8f3", strokeWidth: 2 }}
-                  activeDot={{ r: 7 }}
-                  clipPath={`url(#${revealId})`}
+                  dot={{ r: 3 }}
                   isAnimationActive={false}
                   connectNulls={false}
                 />
                 <Line
                   type="linear"
                   dataKey="meko"
-                  name="With Meko"
                   stroke="#25694f"
-                  strokeWidth={3}
-                  dot={{
-                    r: 5,
-                    fill: "#25694f",
-                    strokeWidth: 2,
-                    stroke: "#fff",
-                  }}
-                  activeDot={{ r: 7 }}
-                  clipPath={`url(#${revealId})`}
+                  strokeWidth={2.5}
+                  dot={{ r: 3 }}
                   isAnimationActive={false}
                   connectNulls={false}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div
-            className="outcomes"
-            tabIndex={0}
-            role="region"
-            aria-label="Pass outcomes by condition and run index"
-            style={{ "--run-count": data.length } as React.CSSProperties}
-          >
-            <div className="outcome-label">
-              <strong>Pass outcome</strong>
-              <span>by run index</span>
-            </div>
-            {(["baseline", "meko"] as const).map((condition) => (
-              <div className="outcome-row" key={condition}>
-                <span>
-                  {condition === "meko" ? "With Meko" : "Without memory"}
-                </span>
-                <div className="outcome-cells">
-                  {data.map((row, index) => {
-                    const point = row[`${condition}Point`],
-                      rate = point?.passRate;
-                    return (
-                      <div
-                        className={`outcome-cell ${rate == null ? "missing" : rate >= 1 ? "pass" : rate <= 0 ? "fail" : "mixed"}`}
-                        key={row.n}
-                        title={`Run ${row.n}: ${rate == null ? "no data" : `${pct(rate)} passed across ${fmt(point?.runs)} runs`}`}
-                      >
-                        <motion.i
-                          className="outcome-fill"
-                          aria-hidden="true"
-                          initial={false}
-                          animate={{ scaleX: seen || reduce ? 1 : 0 }}
-                          style={{ originX: 0 }}
-                          transition={{
-                            duration: reduce ? 0 : 0.4,
-                            delay: reduce ? 0 : Math.min(index * 0.16, 1.4),
-                          }}
-                        />
-                        <span>{rate == null ? "N/A" : pct(rate)}</span>
-                        <small>Run {row.n}</small>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="chart-description" id={`${chartId}-description`}>
-            Each index pools the same numbered run across task series. Pass
-            outcomes show rates, not individual verdicts. Missing points mean no
-            recorded data.
+          <p className="chart-footnote">
+            Each index pools the same numbered repetition across tasks. Inspect
+            the table for sample counts. This chart does not isolate the effect
+            of memory.
           </p>
           <details className="chart-data">
-            <summary>View chart data as a table</summary>
+            <summary>Inspect chart values and sample counts</summary>
             <div
               className="table-scroll"
               tabIndex={0}
               role="region"
-              aria-label="Learning curve data"
+              aria-label="Chart values"
             >
               <table>
+                <caption>
+                  {agentsOf(r)}; model: {modelOf(r)}. Token medians and pooled
+                  pass rates.
+                </caption>
                 <thead>
                   <tr>
-                    <th>Run</th>
+                    <th>Index</th>
                     <th>Condition</th>
+                    <th>Runs</th>
                     <th>Tokens</th>
                     <th>Pass rate</th>
-                    <th>Runs</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.flatMap((row) =>
-                    (["baseline", "meko"] as const).map((condition) => (
-                      <tr key={`${row.n}-${condition}`}>
-                        <td>{row.n}</td>
-                        <td>
-                          {condition === "meko"
-                            ? "With Meko"
-                            : "Without memory"}
-                        </td>
-                        <td>{fmt(row[condition], 0)}</td>
-                        <td>{pct(row[`${condition}Point`]?.passRate)}</td>
-                        <td>{fmt(row[`${condition}Point`]?.runs)}</td>
-                      </tr>
-                    )),
-                  )}
+                  {data.flatMap((p) => [
+                    <tr key={`${p.n}-b`}>
+                      <td>{p.n}</td>
+                      <td>Without memory</td>
+                      <td>{fmt(p.baseRuns)}</td>
+                      <td>{fmt(p.baseline, 0)}</td>
+                      <td>{pct(p.basePass)}</td>
+                    </tr>,
+                    <tr key={`${p.n}-m`}>
+                      <td>{p.n}</td>
+                      <td>With Meko</td>
+                      <td>{fmt(p.mekoRuns)}</td>
+                      <td>{fmt(p.meko, 0)}</td>
+                      <td>{pct(p.mekoPass)}</td>
+                    </tr>,
+                  ])}
                 </tbody>
               </table>
             </div>
           </details>
         </>
       ) : (
-        <p className="empty-state">
-          No learning curve is recorded in this report yet.
-        </p>
+        <p className="empty-state">No learning curve in this report.</p>
       )}
     </div>
   );
 }
-
-function TaskTable({ report }: { report: Report }) {
-  const taskIds = [
-    ...new Set([...Object.keys(tasks), ...Object.keys(report.byTask)]),
-  ].sort();
-  return (
-    <div className="task-section">
-      <div className="table-heading">
-        <h3>Same tickets. Different starting points.</h3>
-        <span>
-          Without memory <ArrowRight size={13} /> With Meko
-        </span>
-      </div>
-      <p className="scroll-hint">
-        Scroll to compare every metric <ArrowRight size={13} />
-      </p>
-      <div
-        className="table-scroll"
-        role="region"
-        aria-label="Results by task"
-        tabIndex={0}
-      >
-        <table className="task-table">
-          <thead>
-            <tr>
-              <th>Task / unspoken team rule</th>
-              <th>Runs</th>
-              <th>Pass rate</th>
-              <th>Shell commands</th>
-              <th>Wall time</th>
-              <th>Total tokens</th>
-            </tr>
-          </thead>
-          <tbody>
-            {taskIds.map((id) => {
-              const pair = report.byTask[id];
-              return (
-                <tr key={id}>
-                  <th scope="row">
-                    <span className="task-name">
-                      <span className="task-id">{id}</span>
-                      {tasks[id]?.title ?? id}
-                    </span>
-                    <small>
-                      {tasks[id]?.rule ??
-                        "Task details are not available in this snapshot."}
-                    </small>
-                  </th>
-                  {pair ? (
-                    <>
-                      <td>
-                        <Comparison pair={pair} get={(s) => fmt(s.runs)} />
-                      </td>
-                      <td>
-                        <Comparison pair={pair} get={(s) => pct(s.passRate)} />
-                      </td>
-                      <td>
-                        <Comparison
-                          pair={pair}
-                          get={(s) => fmt(s.shellCommands.median)}
-                        />
-                      </td>
-                      <td>
-                        <Comparison
-                          pair={pair}
-                          get={(s) => seconds(s.wallMs.median)}
-                        />
-                      </td>
-                      <td>
-                        <Comparison
-                          pair={pair}
-                          get={(s) => compact(s.totalTokens.median)}
-                        />
-                      </td>
-                    </>
-                  ) : (
-                    <td colSpan={5} className="not-run">
-                      Not measured in this snapshot
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="agent-summary">
-        <span>Agents in this report</span>
-        {Object.entries(report.byAgent).length ? (
-          Object.entries(report.byAgent).map(([agent, pair]) => (
-            <p key={agent}>
-              <span className={`author-badge ${author(agent)}`}>
-                {authorName(agent)}
-              </span>
-              <span>
-                {fmt(pair.baseline.runs)} baseline / {fmt(pair.meko.runs)} Meko
-                runs
-              </span>
-              <span>
-                Pass {pct(pair.baseline.passRate)} <ArrowRight size={12} />{" "}
-                <b>{pct(pair.meko.passRate)}</b>
-              </span>
-            </p>
-          ))
-        ) : (
-          <p>Agent breakdown unavailable.</p>
-        )}
-      </div>
-    </div>
-  );
-}
-function Comparison({
-  pair,
-  get,
-}: {
-  pair: Pair;
-  get: (summary: Pair["baseline"]) => string;
-}) {
-  return (
-    <span className="comparison">
-      <span>{get(pair.baseline)}</span>
-      <ArrowRight size={12} />
-      <strong>{get(pair.meko)}</strong>
-    </span>
-  );
-}
-
-function Results({ report, failed }: { report?: Report; failed: boolean }) {
+function Results({ report: r, failed }: { report?: Report; failed: boolean }) {
+  const metrics: {
+    label: string;
+    get: (s: Summary) => string;
+    note: string;
+  }[] = [
+    {
+      label: "Passed acceptance checks",
+      get: (s) => `${fmt(s.passes)} / ${fmt(s.runs)} (${pct(s.passRate)})`,
+      note: "All recorded runs",
+    },
+    {
+      label: "Shell commands",
+      get: (s) => fmt(s.shellCommands.median),
+      note: "Median per run",
+    },
+    {
+      label: "Elapsed time",
+      get: (s) => seconds(s.wallMs.median),
+      note: "Median per run",
+    },
+    {
+      label: "Total tokens",
+      get: (s) => fmt(s.totalTokens.median, 0),
+      note: "Median per run, including cache",
+    },
+    {
+      label: "Uncached input tokens",
+      get: (s) => fmt(s.uncachedTokens.median, 0),
+      note: "Median per run",
+    },
+    {
+      label: "Reported cost",
+      get: (s) => dollars(s.costUsd.median),
+      note: "Median per run; Claude-reported",
+    },
+  ];
   return (
     <section
       className="results-section section"
@@ -694,86 +467,124 @@ function Results({ report, failed }: { report?: Report; failed: boolean }) {
     >
       <div className="wrap">
         <div className="section-heading">
-          <div>
-            <h2 id="results-title">
-              Less rediscovery.
-              <br />
-              More evidence.
-            </h2>
-            <p className="section-intro">
-              Same repo, same tickets. One condition starts fresh.
-              <br className="desktop-break" /> The other carries knowledge
-              forward.
-            </p>
-          </div>
-          <div className="method-note">
-            <span className="status-dot" />
-            <p>
-              <strong>Recorded runs, in the open</strong>Pass rates pool the
-              recorded runs. Medians summarize each condition. Reviewer comments
-              come from fixed acceptance checks, not a human reviewer.
-            </p>
-          </div>
+          <h2 id="results-title">The benchmark, with its limits</h2>
+          <SourceLink file="report.json">Source report</SourceLink>
         </div>
-        <div className="evidence-content">
-          {report ? (
-            <>
-              <LearningChart report={report} />
-              <TaskTable report={report} />
-              <div className="recall-stats">
-                <p>
-                  <strong>
-                    <AnimatedNumber
-                      value={
-                        report.conditions.meko.recallHitRate == null
-                          ? null
-                          : report.conditions.meko.recallHitRate * 100
-                      }
-                      suffix="%"
-                    />
-                  </strong>
-                  <span>of Meko runs recalled a memory</span>
-                </p>
-                <p>
-                  <strong>
-                    <AnimatedNumber
-                      value={report.conditions.meko.recallMemories.median}
-                    />
-                  </strong>
-                  <span>memories per recall, median</span>
-                </p>
-                <p>
-                  <strong>
-                    <AnimatedNumber
-                      value={report.conditions.meko.recallTokens.median}
-                    />
-                  </strong>
-                  <span>tokens in the recall, median</span>
-                </p>
-                <p>
-                  <strong>
-                    {dollars(report.conditions.baseline.costUsd.median)}{" "}
-                    <ArrowRight size={14} />{" "}
-                    {dollars(report.conditions.meko.costUsd.median)}
-                  </strong>
-                  <span>reported cost per run, median</span>
+        {r ? (
+          <>
+            <Scope report={r} />
+            <div className="evidence-layout">
+              <div className="measurement-sheet">
+                <table>
+                  <caption>
+                    Condition comparison. Sample and model scope shown above.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Measurement</th>
+                      <th>Without memory</th>
+                      <th>With Meko</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metrics.map((m) => (
+                      <tr key={m.label}>
+                        <th scope="row">
+                          {m.label}
+                          <small>{m.note}</small>
+                        </th>
+                        <td>{m.get(r.conditions.baseline)}</td>
+                        <td>{m.get(r.conditions.meko)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="evidence-caution">
+                  The pass-rate difference is visible in this export. Uncached
+                  tokens and cost do not show the same improvement. Results
+                  describe this repo and these tickets.
                 </p>
               </div>
-              <p className="data-note">
-                Headline savings compare medians; pass rate uses percentage
-                points. Cost is reported by Claude only. Cached tokens are
-                included in total tokens. No missing values are treated as zero.
+              <LearningChart report={r} />
+            </div>
+            <details className="task-details">
+              <summary>
+                Compare individual tasks and recall measurements
+              </summary>
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Results by task"
+              >
+                <table>
+                  <caption>
+                    Each pair reads without memory → with Meko. Agent:{" "}
+                    {agentsOf(r)}; model: {modelOf(r)}.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Task</th>
+                      <th>Runs</th>
+                      <th>Pass rate</th>
+                      <th>Median shell commands</th>
+                      <th>Median time</th>
+                      <th>Median tokens</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(r.byTask).map(([id, p]) => (
+                      <tr key={id}>
+                        <th scope="row">
+                          {id} · {tasks[id]?.title ?? id}
+                        </th>
+                        {[
+                          (s: Summary) => fmt(s.runs),
+                          (s: Summary) => pct(s.passRate),
+                          (s: Summary) => fmt(s.shellCommands.median),
+                          (s: Summary) => seconds(s.wallMs.median),
+                          (s: Summary) => fmt(s.totalTokens.median, 0),
+                        ].map((get, i) => (
+                          <td key={i}>
+                            {get(p.baseline)} → {get(p.meko)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="recall-measurements">
+                With Meko, across {fmt(r.conditions.meko.runs)} runs:{" "}
+                {pct(r.conditions.meko.recallHitRate)} recalled a memory; median{" "}
+                {fmt(r.conditions.meko.recallMemories.median)} memories and{" "}
+                {fmt(r.conditions.meko.recallTokens.median)} tokens per recall.
+                Agent: {agentsOf(r)}; model: {modelOf(r)}.
               </p>
-            </>
-          ) : (
-            <EvidenceSkeleton failed={failed} />
-          )}
-        </div>
+            </details>
+            <p className="report-date">
+              Exported{" "}
+              {r.generatedAt
+                ? new Date(r.generatedAt).toLocaleString("en-GB", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "UTC",
+                  }) + " UTC"
+                : "at an unrecorded time"}
+              . Missing values are shown as N/A.
+            </p>
+          </>
+        ) : (
+          <p className="empty-state" role="status">
+            {failed
+              ? "Benchmark unavailable. Retry the report above."
+              : "Loading the benchmark report…"}
+          </p>
+        )}
       </div>
     </section>
   );
 }
-
 function MemoryLedger({
   memories,
   loading,
@@ -783,27 +594,17 @@ function MemoryLedger({
   loading: boolean;
   failed: boolean;
 }) {
-  const reduce = useReducedMotion();
-  const [filter, setFilter] = useState("all");
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(5);
+  const [filter, setFilter] = useState("all"),
+    [query, setQuery] = useState(""),
+    [expanded, setExpanded] = useState(false);
   const filtered = memories.filter(
-    (memory) =>
-      (filter === "all" || author(memory.agent) === filter) &&
-      `${memory.text} ${memory.files.join(" ")}`
+    (m) =>
+      (filter === "all" || author(m.agent) === filter) &&
+      `${m.text} ${m.files.join(" ")}`
         .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+        .includes(query.trim().toLowerCase()),
   );
-  const count = (value: string) =>
-    value === "all"
-      ? memories.length
-      : memories.filter((memory) => author(memory.agent) === value).length;
-  const labels: Record<string, string> = {
-    all: "Everyone",
-    claude: "Claude Code",
-    codex: "Codex",
-    reviewer: "Reviewer",
-  };
+  const authors = [...new Set(memories.map((m) => author(m.agent)))];
   return (
     <section
       className="memory-section section wrap"
@@ -812,37 +613,34 @@ function MemoryLedger({
     >
       <div className="section-heading">
         <div>
-          <h2 id="memory-title">Good work leaves a trace.</h2>
-          <p className="section-intro">
-            The memory ledger. Real lessons, with an author attached.
+          <h2 id="memory-title">Recorded notes and review rules</h2>
+          <p>
+            The exported ledger, newest first. Repeated entries are preserved.
           </p>
         </div>
-        <a
-          className="inline-link"
-          href={`${import.meta.env.BASE_URL}data/memories.json`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Explore the raw memories <ArrowUpRight size={16} />
-        </a>
+        <SourceLink file="memories.json">Source ledger</SourceLink>
       </div>
       <div className="ledger-controls">
         <ToggleGroup.Root
           className="author-filters"
           type="single"
           value={filter}
-          onValueChange={(value) => {
-            if (value) {
-              setFilter(value);
-              setLimit(5);
+          onValueChange={(v) => {
+            if (v) {
+              setFilter(v);
+              setExpanded(false);
             }
           }}
           aria-label="Filter memories by author"
         >
-          {Object.entries(labels).map(([value, label]) => (
-            <ToggleGroup.Item key={value} value={value}>
-              {label}
-              <span>{count(value)}</span>
+          {["all", ...authors].map((a) => (
+            <ToggleGroup.Item value={a} key={a}>
+              {a === "all" ? "Everyone" : authorName(a)}
+              <span>
+                {a === "all"
+                  ? memories.length
+                  : memories.filter((m) => author(m.agent) === a).length}
+              </span>
             </ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
@@ -851,377 +649,227 @@ function MemoryLedger({
           <span className="sr-only">Search memories</span>
           <input
             type="search"
-            placeholder="Search the knowledge"
+            placeholder="Search entries"
             value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setLimit(5);
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setExpanded(false);
             }}
           />
         </label>
       </div>
-      <div className="ledger-count" role="status">
+      <p className="ledger-count" role="status">
         {loading
-          ? "Loading memories…"
+          ? "Loading ledger…"
           : failed
-            ? "Memory ledger unavailable"
-            : `${filtered.length} ${filtered.length === 1 ? "memory" : "memories"}${query ? ` matching “${query}”` : ""} · newest first`}
-      </div>
-      <motion.div
-        className="ledger-list"
-        layout={!reduce}
-        aria-busy={loading}
-        data-reserve={
-          loading ||
-          (filter === "all" && !query && !failed && memories.length > 0)
-        }
-      >
-        {loading && (
-          <div className="ledger-skeleton" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, index) => (
-              <div className="memory-skeleton" key={index}>
-                <span className="skeleton" />
-                <div className="skeleton" />
-              </div>
-            ))}
-          </div>
-        )}
-        <AnimatePresence initial={false} mode="popLayout">
-          {filtered.slice(0, limit).map((memory, index) => (
-            <motion.article
-              className="memory-row"
-              key={memory.id}
-              layout={reduce ? false : "position"}
-              initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: reduce ? 0 : 0.24,
-                delay: reduce ? 0 : Math.min(index * 0.03, 0.12),
-                layout: { duration: reduce ? 0 : 0.3 },
-              }}
-            >
-              <div className="memory-author">
-                <span className={`author-badge ${author(memory.agent)}`}>
-                  {authorName(memory.agent)}
-                </span>
-                <span>
-                  {isRule(memory)
-                    ? "Binding review rule"
-                    : /^\[gotcha\]/i.test(memory.text)
-                      ? "Gotcha"
-                      : "Agent note"}
-                </span>
-              </div>
-              <div className="memory-body">
+            ? "Ledger unavailable"
+            : `${filtered.length} matching entries · showing ${Math.min(expanded ? filtered.length : 5, filtered.length)}`}
+      </p>
+      <div className="ledger-list" aria-busy={loading}>
+        {(expanded ? filtered : filtered.slice(0, 5)).map((m) => (
+          <article className="memory-row" key={m.id}>
+            <div className="memory-meta">
+              <strong>{authorName(m.agent)}</strong>
+              <span>{isRule(m) ? "Review rule" : "Agent note"}</span>
+              <time dateTime={m.createdAt}>
+                {Number.isNaN(Date.parse(m.createdAt))
+                  ? "Time unavailable"
+                  : new Date(m.createdAt).toLocaleString("en-GB", {
+                      day: "2-digit",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "UTC",
+                    }) + " UTC"}
+              </time>
+            </div>
+            <div className="memory-body">
+              <p>
+                <RichText text={excerpt(m)} />
+              </p>
+              {m.files.length > 0 && (
+                <p className="memory-files">{m.files.join(", ")}</p>
+              )}
+              <details>
+                <summary>Read full entry</summary>
                 <p>
-                  <RichText
-                    text={memory.text.replace(
-                      /^\[(?:review|gotcha|decision|convention)\]\s*/i,
-                      "",
-                    )}
-                  />
+                  <RichText text={m.text} />
                 </p>
-                {memory.files.length > 0 && (
-                  <div className="memory-files">
-                    {memory.files.map((file) => (
-                      <code key={file}>{file}</code>
-                    ))}
-                  </div>
-                )}
-                <span
-                  className="memory-id"
-                  title={
-                    memory.conversationId
-                      ? `Conversation ${memory.conversationId}`
-                      : undefined
-                  }
-                >
-                  #{memory.id.slice(0, 8)}
-                </span>
-              </div>
-              <MemoryTime value={memory.createdAt} />
-            </motion.article>
-          ))}
-        </AnimatePresence>
-      </motion.div>
+                <p className="entry-reference">
+                  Memory {m.id}
+                  <br />
+                  Conversation {m.conversationId || "not recorded"}
+                </p>
+              </details>
+            </div>
+          </article>
+        ))}
+      </div>
       {!loading && !filtered.length && (
         <div className="empty-state">
-          <Search size={23} />
-          <h3>
-            {failed
-              ? "Memory ledger unavailable"
-              : query
-                ? "No matching memories"
-                : `No ${filter === "all" ? "" : `${labels[filter]} `}memories yet`}
-          </h3>
           <p>
             {failed
-              ? "Use Try again above to reload the memory ledger."
-              : query
-                ? "Try another phrase or clear the filters."
-                : "This snapshot has no notes from this author. The next handoff can change that."}
+              ? "Retry the ledger above to load its entries."
+              : "No entries match these filters."}
           </p>
-          <button
-            className="inline-link"
-            onClick={() => {
-              if (failed)
-                document
-                  .querySelector(".resource-errors")
-                  ?.scrollIntoView({ behavior: "instant" });
-              setQuery("");
-              setFilter("all");
-            }}
-          >
-            {failed ? "Back to retry" : "Show every memory"}{" "}
-            <ArrowRight size={16} />
-          </button>
+          {!failed && (
+            <button
+              onClick={() => {
+                setFilter("all");
+                setQuery("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
-      {(loading || filtered.length > 5) && (
+      {filtered.length > 5 && (
         <button
           className="show-more"
-          disabled={loading}
-          onClick={() =>
-            setLimit(limit >= filtered.length ? 5 : filtered.length)
-          }
-          aria-expanded={limit >= filtered.length}
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
         >
-          {loading
-            ? "Loading memories"
-            : limit >= filtered.length
-              ? "Show fewer memories"
-              : `Show all ${filtered.length} memories`}
-          <ChevronDown
-            size={16}
-            className={limit >= filtered.length ? "rotated" : ""}
-          />
+          {expanded
+            ? "Show fewer entries"
+            : `Show all ${filtered.length} entries`}
         </button>
       )}
     </section>
   );
 }
-function MemoryTime({ value }: { value: string }) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime()))
-    return <span className="memory-time">Time unavailable</span>;
+const commands = [
+  {
+    title: "Install from the cloned Baton repository",
+    text: "npm install\nnpm run build\nnpm link --workspace packages/cli",
+  },
+  {
+    title: "Connect your project and install the Claude Code hook",
+    text: 'export MEKO_API_KEY="<your key>"\nbaton init --install-hook',
+  },
+  {
+    title: "Start a Codex task with recall included",
+    text: 'baton exec -- codex exec "Add a language field to Book"',
+  },
+];
+function TryIt() {
   return (
-    <time className="memory-time" dateTime={value}>
-      <span>
-        {date.toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        })}
-      </span>
-      <span>
-        {date.toLocaleTimeString("en-GB", {
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: "UTC",
-        })}{" "}
-        UTC
-      </span>
-    </time>
-  );
-}
-
-const setupCommand =
-  "npm install\nnpm run build\nnpm link --workspace packages/cli";
-const initCommand =
-  'export MEKO_API_KEY="<your key>"\nbaton init --install-hook';
-const execCommand = 'baton exec -- codex exec "Add a language field to Book"';
-function Command({
-  title,
-  children,
-  command,
-}: {
-  title: string;
-  children?: ReactNode;
-  command: string;
-}) {
-  return (
-    <div className="command-block">
-      <div>
-        <h3>{title}</h3>
-        <CopyButton text={command} label={`Copy: ${title}`} />
-      </div>
-      {children}
-      <pre tabIndex={0}>{command}</pre>
-    </div>
-  );
-}
-function TryIt({ onRepository }: { onRepository: () => void }) {
-  return (
-    <section className="try-section" id="try-it" aria-labelledby="try-title">
+    <section
+      className="try-section section"
+      id="try-it"
+      aria-labelledby="try-title"
+    >
       <div className="wrap try-layout">
         <div>
-          <h2 id="try-title">
-            Give the next agent
-            <br />a head start.
-          </h2>
-          <p>Set up once. Keep what your team learns.</p>
-          <a
-            className="button accent"
-            href={REPOSITORY_URL ?? "#try-it"}
-            aria-label={
-              REPOSITORY_URL
-                ? "Get the code on GitHub"
-                : "GitHub repository (link coming soon)"
-            }
-            onClick={(event) => {
-              if (!REPOSITORY_URL) {
-                event.preventDefault();
-                onRepository();
-              }
-            }}
-          >
-            Get the code <ArrowUpRight size={18} />
-          </a>
-          <div className="requirements">
-            Node.js 22+ · Meko API key
-            <br />
-            Claude Code or Codex CLI
-          </div>
+          <h2 id="try-title">Run Baton from a local checkout</h2>
+          <p>
+            These commands start from a local checkout of Baton. Then initialize
+            the project that needs shared memory.
+          </p>
+          <p className="requirements">
+            Requires Node.js 22+, a Meko API key, and Claude Code or Codex CLI.
+            Cursor and other MCP clients connect through the Meko MCP server.
+          </p>
+          {REPOSITORY_URL ? (
+            <a className="text-link" href={REPOSITORY_URL}>
+              Open repository
+              <ArrowUpRight size={16} />
+            </a>
+          ) : (
+            <p className="repository-status">
+              The public repository URL has not been supplied. A local checkout
+              is required for this setup.
+            </p>
+          )}
         </div>
         <div className="commands">
-          <Command
-            title="Install from the cloned repository"
-            command={setupCommand}
-          />
-          <Command
-            title="Connect your repo to shared memory"
-            command={initCommand}
-          >
-            <p>Run in your project. Keep the API key in your environment.</p>
-          </Command>
-          <Command
-            title="Run Codex with the handoff included"
-            command={execCommand}
-          />
-          <p className="claude-note">
-            Using Claude Code? The installed hook recalls memory before each
-            prompt. Both agents are instructed to leave a note after the task.
+          {commands.map((c) => (
+            <div className="command-block" key={c.title}>
+              <div className="command-heading">
+                <h3>{c.title}</h3>
+                <CopyButton text={c.text} label={`Copy: ${c.title}`} />
+              </div>
+              <pre tabIndex={0}>{c.text}</pre>
+            </div>
+          ))}
+          <p className="small-note">
+            The Claude Code hook recalls before each prompt. Agents are
+            instructed to leave notes after a task. The illustration does not
+            perform those writes.
           </p>
         </div>
       </div>
     </section>
   );
 }
-
 export default function App() {
-  const report = useData("report.json", parseReport);
-  const memories = useData("memories.json", parseMemories);
-  const [repoNotice, setRepoNotice] = useState(false);
-  useEffect(() => {
-    if (!repoNotice) return;
-    const timer = setTimeout(() => setRepoNotice(false), 7000);
-    return () => clearTimeout(timer);
-  }, [repoNotice]);
-  const repository = () => setRepoNotice(true);
+  const report = useData("report.json", parseReport),
+    memories = useData("memories.json", parseMemories),
+    entries = memories.data ?? [];
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="opening">
-        <header className="site-header wrap">
+      <header className="site-header">
+        <div className="wrap">
           <a className="brand" href="#" aria-label="Baton home">
             <Mark />
-            <span>
-              baton<span className="brand-period">.</span>
-            </span>
+            <span>baton.</span>
           </a>
           <nav aria-label="Main navigation">
-            <a href="#how-it-works">How it works</a>
+            <a href="#how-it-works">The handoff</a>
             <a href="#results">Benchmark</a>
-            <a href="#memory">Memory</a>
+            <a href="#memory">Ledger</a>
           </nav>
-          <a href="#try-it" className="header-cta">
-            Try Baton <ArrowUpRight size={16} />
+          <a className="header-cta" href="#try-it">
+            Setup
+            <ArrowUpRight size={16} />
           </a>
-        </header>
-      </div>
+        </div>
+      </header>
       <main id="main" tabIndex={-1}>
         <Hero
-          report={report.data}
-          memories={memories.data ?? []}
+          memories={entries}
           loading={!memories.data && !memories.error}
-          memoryFailed={!!memories.error}
-          reportFailed={!!report.error}
+          failed={!!memories.error}
         />
         <div className="resource-errors wrap">
-          {report.error && (
-            <ErrorMessage
-              name="the benchmark report"
-              error={report.error}
-              retry={report.retry}
-            />
-          )}
-          {memories.error && (
-            <ErrorMessage
-              name="the memory ledger"
-              error={memories.error}
-              retry={memories.retry}
-            />
-          )}
+          {[
+            { ...report, name: "benchmark report" },
+            { ...memories, name: "memory ledger" },
+          ]
+            .filter((r) => r.error)
+            .map((r) => (
+              <div className="error-message" role="alert" key={r.name}>
+                <p>
+                  Could not load the {r.name}. {r.error}
+                </p>
+                <button onClick={r.retry}>Try again</button>
+              </div>
+            ))}
         </div>
-        <HowItWorks
-          memories={memories.data ?? []}
+        <Recall
+          memories={entries}
           loading={!memories.data && !memories.error}
           failed={!!memories.error}
         />
         <Results report={report.data} failed={!!report.error} />
         <MemoryLedger
-          memories={memories.data ?? []}
+          memories={entries}
           loading={!memories.data && !memories.error}
           failed={!!memories.error}
         />
-        <TryIt onRepository={repository} />
+        <TryIt />
       </main>
       <footer className="footer wrap">
         <a className="brand" href="#" aria-label="Baton home">
-          <Mark small />
+          <Mark />
           <span>baton.</span>
         </a>
-        <span>One memory. Every agent.</span>
-        <div>
-          <span>Built on Meko by Yugabyte</span>
-          <a
-            className="footer-repo"
-            href={REPOSITORY_URL ?? "#try-it"}
-            aria-label={
-              REPOSITORY_URL
-                ? "GitHub repository"
-                : "GitHub repository (link coming soon)"
-            }
-            onClick={(event) => {
-              if (!REPOSITORY_URL) {
-                event.preventDefault();
-                repository();
-              }
-            }}
-          >
-            GitHub <ArrowUpRight size={14} />
-          </a>
-        </div>
+        <p>Shared agent memory through Meko by Yugabyte.</p>
+        <SourceLink file="report.json">Inspect the data</SourceLink>
       </footer>
-      {repoNotice && (
-        <div className="repository-notice" role="status">
-          <GitBranch size={20} />
-          <p>
-            <strong>Repository link coming soon</strong>This is the GitHub
-            placeholder. The CLI setup commands are ready below.
-          </p>
-          <button
-            onClick={() => setRepoNotice(false)}
-            aria-label="Dismiss repository notice"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-    </MotionConfig>
+    </>
   );
 }

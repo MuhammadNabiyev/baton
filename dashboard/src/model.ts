@@ -24,6 +24,7 @@ export type CurvePoint = {
   medianUncachedTokens: number | null;
 };
 export type Report = {
+  model: string;
   generatedAt: string;
   totalRuns: number | null;
   conditions: Pair;
@@ -109,6 +110,7 @@ export function parseReport(value: unknown): Report {
   const data = record(value),
     learning = record(data.learningCurve);
   return {
+    model: text(data.model),
     generatedAt: text(data.generatedAt),
     totalRuns: number(data.totalRuns),
     conditions: pair(data.conditions ?? data.overall),
