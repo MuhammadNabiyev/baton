@@ -26,7 +26,7 @@ The three failures with Meko are the first run of each task, before any review c
 - How Baton uses Meko: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Benchmark method and results: [docs/BENCHMARK.md](docs/BENCHMARK.md), raw numbers in `bench/results/report.json`
 - Dashboard: https://muhammadnabiyev.github.io/baton/
-- Video: VIDEO_URL
+- Video: https://youtu.be/buGGgDAn2Ig
 
 ## What is in this repo
 
