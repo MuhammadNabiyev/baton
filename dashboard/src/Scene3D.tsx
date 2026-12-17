@@ -56,11 +56,13 @@ function Device({
   name,
   via,
   tilt = 0,
+  labelAbove = false,
 }: {
   position: Point;
   name: string;
   via: string;
   tilt?: number;
+  labelAbove?: boolean;
 }) {
   return (
     <group position={position}>
@@ -114,7 +116,11 @@ function Device({
           />
         </mesh>
       </group>
-      <Label title={name} subtitle={via} position={[0, 0.12, 1.02]} />
+      <Label
+        title={name}
+        subtitle={via}
+        position={labelAbove ? [0, 1.1, -0.6] : [0, 0, 1.8]}
+      />
     </group>
   );
 }
@@ -176,9 +182,12 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
   const top = useRef<Group>(null);
   const { invalidate, camera, gl, size } = useThree();
   const compact = small;
-  const x = compact ? 2.1 : 6.8;
+  const x = compact ? 2.35 : 6.8;
   const rear = compact ? -1.85 : -1.15;
   const front = compact ? 2.2 : 2.1;
+  const reviewerX = small ? 0 : -1.7;
+  const reviewerY = small ? 1.5 : 1;
+  const reviewerZ = small ? -1.2 : -0.9;
   const paths = useMemo(
     () => [
       {
@@ -193,8 +202,8 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
       },
       {
         points: [
-          [0, 1.15, -0.9],
-          [0, 1.1, -0.7],
+          [reviewerX, reviewerY, reviewerZ],
+          [reviewerX * 0.5, reviewerY - 0.05, reviewerZ * 0.5],
           [0, 1.05, 0],
           [0, 0.9, 0],
         ] as Point[],
@@ -232,16 +241,19 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
         end: 9.7,
       },
     ],
-    [x, rear, front],
+    [x, rear, front, reviewerX, reviewerY, reviewerZ],
   );
   useEffect(() => {
     invalidate();
   }, [active, invalidate]);
   useEffect(() => {
-    camera.zoom = size.width / (small ? 7.8 : 20);
+    camera.zoom = Math.min(
+      size.width / (small ? 7.8 : 20),
+      size.height / (small ? 7.8 : 6.3),
+    );
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, size.width, small, invalidate]);
+  }, [camera, size.width, size.height, small, invalidate]);
   useEffect(() => {
     const timer = setTimeout(onReady, 200);
     return () => clearTimeout(timer);
@@ -279,13 +291,12 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
       state.pointer.x * 0.28,
       0.025,
     );
-    camera.lookAt(0, 0.2, 0);
+    camera.lookAt(0, 0, 0);
     gl.domElement.dataset.time = clock.current.toFixed(2);
     invalidate();
   });
   return (
     <>
-      <color attach="background" args={["#193e35"]} />
       <ambientLight intensity={0.55} />
       <directionalLight position={[-5, 8, 3]} intensity={3} color="#f0f6dd" />
       <pointLight
@@ -346,12 +357,14 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
       ))}
       <Device
         name="Claude Code"
+        labelAbove={!small}
         via="Baton hook · writes"
         position={[-x, 0, rear]}
         tilt={0.12}
       />
       <Device
         name="Codex"
+        labelAbove={!small}
         via="baton exec · recalls"
         position={[x, 0, rear]}
         tilt={-0.12}
@@ -412,11 +425,11 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
         core
         title="Team memory"
         subtitle="Meko datapack"
-        position={[0, 0.35, 1.25]}
+        position={small ? [0, -0.3, 5.4] : [0, 0, 3.8]}
       />
       <RoundedBox
         args={[0.5, 0.08, 0.7]}
-        position={[0, 1.15, -0.9]}
+        position={[reviewerX, reviewerY, reviewerZ]}
         rotation={[0.15, 0.25, 0.1]}
         radius={0.04}
         smoothness={4}
@@ -430,7 +443,7 @@ function Assembly({ active, small, onPhase, onReady }: Omit<Props, "onLost">) {
       <Label
         title="Reviewer rule"
         subtitle="writes to memory"
-        position={[0, 1.95, -0.9]}
+        position={[reviewerX, reviewerY + (small ? 1 : 1.15), reviewerZ]}
       />
     </>
   );
@@ -452,9 +465,9 @@ export default function Scene3D(props: Props) {
             near: 0.1,
             far: 100,
           }}
-          gl={{ antialias: true, alpha: false, powerPreference: "low-power" }}
+          gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
           onCreated={({ gl, camera }) => {
-            camera.lookAt(0, 0.2, 0);
+            camera.lookAt(0, 0, 0);
             gl.domElement.addEventListener("webglcontextlost", props.onLost, {
               once: true,
             });

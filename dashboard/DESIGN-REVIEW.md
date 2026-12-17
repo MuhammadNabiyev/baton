@@ -70,3 +70,35 @@ Paths are relative to dashboard/.
 - Hardware frame samples and DPR cap: artifacts/pass4-performance.json and artifacts/pass4-performance-dpr2.json.
 
 No commits were created. packages/, fixture/ and bench/ were not modified. Graft's ignored local context cache was refreshed after the changes.
+
+## Owner follow-up: first-screen composition and photograph
+
+This follow-up changes the hero and adds the requested footer photo credit. The recall, benchmark and ledger sections remain intact. The headline and one line of supporting copy stay left; the compact setup card and GitHub link sit right. Its commands and 44px copy controls remain visible. The complete scene fits below both columns without desktop scrolling.
+
+| Viewport | Hero bottom | Scene bottom | Desktop scroll needed |
+| --- | ---: | ---: | --- |
+| 1440 × 900 | 900px | 821px | None |
+| 1366 × 768 | 768px | 689px | None |
+| 1536 × 864 | 864px | 785px | None |
+| 1920 × 1080 | 1080px | 1001px | None |
+| 390 × 844 | About 1101px | About 955px | Mobile may scroll |
+
+The first review showed that the width-only camera caused cropping on shorter screens, and the rear-device labels crowded the front devices. The camera now fits both the scene width and height. Team memory / Meko datapack has a separate row below the core rather than crossing its face. Desktop rear labels move above their devices. A second screenshot round confirmed all six labels stay inside the scene without intersecting each other, including pointer parallax at opposite corners. The mobile secondary labels were enlarged in a final optical pass, with wider device spacing to maintain clearance from the core.
+
+The photograph is Taylor Vick's **Server room with network cabinets**, https://unsplash.com/photos/server-room-with-network-cabinets-aWslrFhs1w4, published as free to use under https://unsplash.com/license. The downloaded original was visually inspected: it contains equipment, cables and an empty data hall, with no people, faces or hands. A grayscale filter and 86% dark forest overlay retain the architecture while keeping light text and lime energy readable. The live WebGL scene and regenerated PNG posters are transparent, so the image remains behind the whole hero instead of ending at an opaque canvas rectangle.
+
+Local WebP variants are 1280px / 1920px / 2560px wide, plus portrait crops at 480px and 800px. Files range from about 51kB to 301kB. The browser selects 1920px on the tested desktop viewports and 480px on the tested phone. The image uses srcset and asynchronous decode; its positioned layer reserves no new flow space, and measured page CLS stays below 0.001. The footer visibly credits and links Taylor Vick and Unsplash. public/hero-photo-credit.json preserves the original source and licence URL.
+
+Final checks cover every requested viewport, the default mobile poster, reduced motion at 1366 × 768 and 390 × 844, copy feedback, footer credit, photo variant selection and off-centre pointer positions. Every desktop has one rendered line of support copy. All five rendered axe scans report zero violations, and there are no page errors or horizontal overflows. The review captures were inspected visually in both rounds and after the final mobile refinement. The scene remains the focal object against the subdued photograph. No commits were created.
+
+Evidence, relative to dashboard/:
+
+- First review: artifacts/pass5-round1-{1440x900,1366x768,1536x864,1920x1080,390x844}.png.
+- Second review: artifacts/pass5-round2-{1440x900,1366x768,1536x864,1920x1080,390x844}.png, with matching -hero.png captures.
+- Final first screens: artifacts/pass5-final-{1440x900,1366x768,1536x864,1920x1080,390x844}.png.
+- Complete mobile hero: artifacts/pass5-final-390x844-hero.png.
+- Reduced motion: artifacts/pass5-final-{1366x768,390x844}-reduced.png and matching -reduced-hero.png files.
+- Photo credits: artifacts/pass5-final-{1440x900,1366x768,1536x864,1920x1080,390x844}-footer.png.
+- Geometry, label containment, source variants and CLS: artifacts/pass5-final-verification.json.
+- Accessibility: artifacts/pass5-axe-{1440x900,1366x768,1536x864,1920x1080,390x844}.json.
+- Build: artifacts/pass5-build.txt.

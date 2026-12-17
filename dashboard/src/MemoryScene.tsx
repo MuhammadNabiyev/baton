@@ -13,12 +13,15 @@ const phases = [
 ];
 
 class SceneBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
+  { children: ReactNode; fallback: ReactNode; onError: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
@@ -42,7 +45,7 @@ export function MemoryScene({
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
   const [policy, setPolicy] = useState({
-    small: window.matchMedia("(max-width: 600px)").matches,
+    small: window.matchMedia("(max-width: 760px)").matches,
     reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   });
   const forceLive =
@@ -67,7 +70,7 @@ export function MemoryScene({
     if (ref.current) observer.observe(ref.current);
     const visibility = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", visibility);
-    const small = matchMedia("(max-width: 600px)"),
+    const small = matchMedia("(max-width: 760px)"),
       reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () =>
       setPolicy({ small: small.matches, reduced: reduced.matches });
@@ -88,10 +91,12 @@ export function MemoryScene({
   const frame = (
     <img
       className="scene-poster"
+      style={{ opacity: live && ready ? 0 : 1 }}
+      decoding="async"
       src={`${import.meta.env.BASE_URL}memory-scene${policy.small ? "-mobile" : ""}.png`}
       alt="Claude Code writes a note and a reviewer adds a rule to Team memory, a Meko datapack. Codex reads through baton exec; Cursor and any MCP client read through the Meko MCP server."
       width={policy.small ? 700 : 2480}
-      height={policy.small ? 480 : 600}
+      height={policy.small ? 640 : 576}
     />
   );
   return (
@@ -105,7 +110,7 @@ export function MemoryScene({
       <div className="scene-stage">
         {frame}
         {live && (
-          <SceneBoundary fallback={null}>
+          <SceneBoundary fallback={null} onError={() => setLost(true)}>
             <Suspense fallback={null}>
               <Scene
                 active={active}

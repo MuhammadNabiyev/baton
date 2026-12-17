@@ -101,6 +101,23 @@ function Hero({
 }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
+      <picture className="hero-photo" aria-hidden="true">
+        <source
+          media="(max-width: 600px)"
+          srcSet={`${import.meta.env.BASE_URL}hero-server-mobile-480.webp 480w, ${import.meta.env.BASE_URL}hero-server-mobile-800.webp 800w`}
+          sizes="100vw"
+        />
+        <img
+          src={`${import.meta.env.BASE_URL}hero-server-1920.webp`}
+          srcSet={`${import.meta.env.BASE_URL}hero-server-1280.webp 1280w, ${import.meta.env.BASE_URL}hero-server-1920.webp 1920w, ${import.meta.env.BASE_URL}hero-server-2560.webp 2560w`}
+          sizes="100vw"
+          width={2560}
+          height={1440}
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+        />
+      </picture>
       <div className="wrap">
         <div className="hero-heading">
           <div className="hero-intro">
@@ -109,10 +126,6 @@ function Hero({
             </h1>
             <p>Notes and review rules, recalled from Meko before each task.</p>
             <div className="hero-actions">
-              <a href={REPOSITORY_URL} className="text-link">
-                <Github size={18} /> GitHub repository
-                <ArrowUpRight size={17} />
-              </a>
               <a href="#results" className="text-link">
                 Inspect the benchmark
                 <ArrowDown size={17} />
@@ -748,7 +761,7 @@ function MemoryLedger({
 const commands = [
   {
     title: "Install from a Baton clone",
-    text: "npm install && npm run build && npm link -w packages/cli",
+    text: "npm install && npm run build\nnpm link -w packages/cli",
   },
   {
     title: "Connect your repo",
@@ -764,7 +777,9 @@ function SetupCard() {
     <section className="setup-card" id="try-it" aria-labelledby="try-title">
       <div className="setup-title">
         <h2 id="try-title">Set up in your repo</h2>
-        <span>Node.js 22+</span>
+        <a href={REPOSITORY_URL} className="setup-repository">
+          <Github size={16} /> GitHub <ArrowUpRight size={14} />
+        </a>
       </div>
       <ol className="setup-steps">
         {commands.map((c, i) => (
@@ -772,11 +787,6 @@ function SetupCard() {
             <div className="setup-step-title">
               <span>{i + 1}</span>
               <h3>{c.title}</h3>
-              {i === 0 && (
-                <a href={REPOSITORY_URL}>
-                  Clone on GitHub <ArrowUpRight size={12} />
-                </a>
-              )}
             </div>
             <div className="setup-code">
               <pre>{c.text}</pre>
@@ -786,7 +796,7 @@ function SetupCard() {
         ))}
       </ol>
       <p className="setup-note">
-        Claude Code needs no extra command. The hook recalls before each prompt.
+        Node.js 22+. Claude Code recalls before each prompt through the hook.
       </p>
     </section>
   );
@@ -856,6 +866,12 @@ export default function App() {
           <span>baton.</span>
         </a>
         <p>Shared agent memory through Meko by Yugabyte.</p>
+        <p className="photo-credit">
+          Photo: <a href="https://unsplash.com/@tvick">Taylor Vick</a> /{" "}
+          <a href="https://unsplash.com/photos/server-room-with-network-cabinets-aWslrFhs1w4">
+            Unsplash
+          </a>
+        </p>
         <a className="source-link" href={REPOSITORY_URL}>
           Source & documentation <ArrowUpRight size={15} />
         </a>
