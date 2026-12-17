@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
-import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Github, Search } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -25,8 +25,9 @@ import {
   tasks,
 } from "./model";
 import type { Memory, Report, Summary } from "./model";
-import { CopyButton, excerpt, Handoff, RichText } from "./Experience";
-import { REPOSITORY_URL } from "./config";
+import { CopyButton, CountValue, excerpt, RichText } from "./Experience";
+import { MemoryScene } from "./MemoryScene";
+import { BENCHMARK_MODEL, REPOSITORY_URL } from "./config";
 
 function useData<T>(filename: string, parse: (data: unknown) => T) {
   const [data, setData] = useState<T>();
@@ -87,7 +88,7 @@ function SourceLink({
 }
 const agentsOf = (r: Report) =>
   Object.keys(r.byAgent).map(authorName).join(", ") || "not recorded";
-const modelOf = (r: Report) => r.model || "not recorded in report.json";
+const modelOf = (r: Report) => r.model || BENCHMARK_MODEL;
 
 function Hero({
   memories,
@@ -102,17 +103,14 @@ function Hero({
     <section className="hero" aria-labelledby="hero-title">
       <div className="wrap">
         <div className="hero-heading">
-          <h1 id="hero-title">
-            Baton puts saved review rules in the next prompt.
-          </h1>
-          <div className="hero-deck">
-            <p>
-              Baton saves agent notes and reviewer rules in a Meko datapack,
-              then recalls them before work begins.
-            </p>
+          <div className="hero-intro">
+            <h1 id="hero-title">
+              Baton puts saved review rules in the next prompt.
+            </h1>
+            <p>Notes and review rules, recalled from Meko before each task.</p>
             <div className="hero-actions">
-              <a href="#try-it" className="button accent">
-                Setup commands
+              <a href={REPOSITORY_URL} className="text-link">
+                <Github size={18} /> GitHub repository
                 <ArrowUpRight size={17} />
               </a>
               <a href="#results" className="text-link">
@@ -121,8 +119,9 @@ function Hero({
               </a>
             </div>
           </div>
+          <SetupCard />
         </div>
-        <Handoff memories={memories} loading={loading} failed={failed} />
+        <MemoryScene memories={memories} loading={loading} failed={failed} />
       </div>
     </section>
   );
@@ -137,8 +136,10 @@ function Recall({
   failed: boolean;
 }) {
   const selected = [
-      memories.find(isRule),
-      memories.find((m) => !isRule(m)),
+      memories.find((m) => isRule(m) && /whole calendar days/i.test(m.text)) ??
+        memories.find(isRule),
+      memories.find((m) => !isRule(m) && /seeded loans/i.test(m.text)) ??
+        memories.find((m) => !isRule(m)),
     ].filter((m): m is Memory => !!m),
     block = recallBlock(selected);
   return (
@@ -493,8 +494,12 @@ function Results({ report: r, failed }: { report?: Report; failed: boolean }) {
                           {m.label}
                           <small>{m.note}</small>
                         </th>
-                        <td>{m.get(r.conditions.baseline)}</td>
-                        <td>{m.get(r.conditions.meko)}</td>
+                        <td>
+                          <CountValue value={m.get(r.conditions.baseline)} />
+                        </td>
+                        <td>
+                          <CountValue value={m.get(r.conditions.meko)} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -710,9 +715,11 @@ function MemoryLedger({
           <p>
             {failed
               ? "Retry the ledger above to load its entries."
-              : "No entries match these filters."}
+              : memories.length
+                ? "No entries match these filters."
+                : "No entries in this ledger snapshot."}
           </p>
-          {!failed && (
+          {!failed && (query || filter !== "all") && (
             <button
               onClick={() => {
                 setFilter("all");
@@ -740,65 +747,47 @@ function MemoryLedger({
 }
 const commands = [
   {
-    title: "Install from the cloned Baton repository",
-    text: "npm install\nnpm run build\nnpm link --workspace packages/cli",
+    title: "Install from a Baton clone",
+    text: "npm install && npm run build && npm link -w packages/cli",
   },
   {
-    title: "Connect your project and install the Claude Code hook",
+    title: "Connect your repo",
     text: 'export MEKO_API_KEY="<your key>"\nbaton init --install-hook',
   },
   {
-    title: "Start a Codex task with recall included",
+    title: "Run Codex with recall",
     text: 'baton exec -- codex exec "Add a language field to Book"',
   },
 ];
-function TryIt() {
+function SetupCard() {
   return (
-    <section
-      className="try-section section"
-      id="try-it"
-      aria-labelledby="try-title"
-    >
-      <div className="wrap try-layout">
-        <div>
-          <h2 id="try-title">Run Baton from a local checkout</h2>
-          <p>
-            These commands start from a local checkout of Baton. Then initialize
-            the project that needs shared memory.
-          </p>
-          <p className="requirements">
-            Requires Node.js 22+, a Meko API key, and Claude Code or Codex CLI.
-            Cursor and other MCP clients connect through the Meko MCP server.
-          </p>
-          {REPOSITORY_URL ? (
-            <a className="text-link" href={REPOSITORY_URL}>
-              Open repository
-              <ArrowUpRight size={16} />
-            </a>
-          ) : (
-            <p className="repository-status">
-              The public repository URL has not been supplied. A local checkout
-              is required for this setup.
-            </p>
-          )}
-        </div>
-        <div className="commands">
-          {commands.map((c) => (
-            <div className="command-block" key={c.title}>
-              <div className="command-heading">
-                <h3>{c.title}</h3>
-                <CopyButton text={c.text} label={`Copy: ${c.title}`} />
-              </div>
-              <pre tabIndex={0}>{c.text}</pre>
-            </div>
-          ))}
-          <p className="small-note">
-            The Claude Code hook recalls before each prompt. Agents are
-            instructed to leave notes after a task. The illustration does not
-            perform those writes.
-          </p>
-        </div>
+    <section className="setup-card" id="try-it" aria-labelledby="try-title">
+      <div className="setup-title">
+        <h2 id="try-title">Set up in your repo</h2>
+        <span>Node.js 22+</span>
       </div>
+      <ol className="setup-steps">
+        {commands.map((c, i) => (
+          <li key={c.title}>
+            <div className="setup-step-title">
+              <span>{i + 1}</span>
+              <h3>{c.title}</h3>
+              {i === 0 && (
+                <a href={REPOSITORY_URL}>
+                  Clone on GitHub <ArrowUpRight size={12} />
+                </a>
+              )}
+            </div>
+            <div className="setup-code">
+              <pre>{c.text}</pre>
+              <CopyButton text={c.text} label={`Copy: ${c.title}`} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="setup-note">
+        Claude Code needs no extra command. The hook recalls before each prompt.
+      </p>
     </section>
   );
 }
@@ -860,7 +849,6 @@ export default function App() {
           loading={!memories.data && !memories.error}
           failed={!!memories.error}
         />
-        <TryIt />
       </main>
       <footer className="footer wrap">
         <a className="brand" href="#" aria-label="Baton home">
@@ -868,7 +856,9 @@ export default function App() {
           <span>baton.</span>
         </a>
         <p>Shared agent memory through Meko by Yugabyte.</p>
-        <SourceLink file="report.json">Inspect the data</SourceLink>
+        <a className="source-link" href={REPOSITORY_URL}>
+          Source & documentation <ArrowUpRight size={15} />
+        </a>
       </footer>
     </>
   );

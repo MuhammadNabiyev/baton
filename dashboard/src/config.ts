@@ -1,2 +1,2 @@
-// Set the public repository URL when it is ready to share.
-export const REPOSITORY_URL: string | null = "https://github.com/MuhammadNabiyev/baton";
+export const REPOSITORY_URL = "https://github.com/MuhammadNabiyev/baton";
+export const BENCHMARK_MODEL = "Claude Sonnet (claude CLI, --model sonnet)";
